@@ -74,3 +74,6 @@ adb-diag-*/
 
 # 服务端部署资产已迁至私有仓库，此处保留忽略以防误提交
 diag/
+.workbuddy
+.kotlin
+MODULES.md
