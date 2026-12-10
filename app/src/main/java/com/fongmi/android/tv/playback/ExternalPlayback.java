@@ -12,6 +12,7 @@ import android.text.TextUtils;
 import androidx.fragment.app.FragmentActivity;
 import androidx.media3.common.C;
 
+import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.SiteApi;
 import com.fongmi.android.tv.bean.Result;
@@ -30,13 +31,13 @@ import java.util.function.Consumer;
 
 public final class ExternalPlayback {
 
-    public static final String FORWARD_RESULT = "com.fongmi.android.tv.external.FORWARD_RESULT";
+    public static final String FORWARD_RESULT = BuildConfig.APPLICATION_ID + ".external.FORWARD_RESULT";
     public static final int REQUEST_CODE = 1002;
-    private static final String RETURN_RESULT = "com.fongmi.android.tv.external.RETURN_RESULT";
-    private static final String HEADERS = "com.fongmi.android.tv.external.HEADERS";
-    private static final String SUBTITLE = "com.fongmi.android.tv.external.SUBTITLE";
-    private static final String POSITION = "com.fongmi.android.tv.external.POSITION";
-    private static final String TITLE = "com.fongmi.android.tv.external.TITLE";
+    private static final String RETURN_RESULT = BuildConfig.APPLICATION_ID + ".external.RETURN_RESULT";
+    private static final String HEADERS = BuildConfig.APPLICATION_ID + ".external.HEADERS";
+    private static final String SUBTITLE = BuildConfig.APPLICATION_ID + ".external.SUBTITLE";
+    private static final String POSITION = BuildConfig.APPLICATION_ID + ".external.POSITION";
+    private static final String TITLE = BuildConfig.APPLICATION_ID + ".external.TITLE";
 
     private ExternalPlayback() {
     }

@@ -83,7 +83,7 @@ jobs:
         run: |
           chmod +x gradlew
           COMMON_ARGS="--no-configuration-cache --no-daemon --stacktrace"
-          # 原版：applicationId 保持 com.fongmi.android.tv，资产名沿用历史 leanback-*.apk。
+          # 默认包：applicationId 为 com.husir.android.tv，资产名沿用历史 leanback-*.apk。
           ./gradlew :app:assembleLeanbackRelease \
             -PappVersionName="${{ steps.ver.outputs.version_name }}" \
             -PappVersionCode="${{ steps.ver.outputs.version_code }}" \

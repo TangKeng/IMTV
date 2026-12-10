@@ -44,7 +44,7 @@ import okhttp3.Response;
 
 public class RuntimeInstaller {
 
-    public static final String RESULT = "com.fongmi.android.tv.RUNTIME_INSTALL_RESULT";
+    public static final String RESULT = BuildConfig.APPLICATION_ID + ".RUNTIME_INSTALL_RESULT";
     private static final String INSTALL_REQUEST = "runtimeInstallRequest";
     private static final String INSTALL_PACKAGE = "runtimeInstallPackage";
     private static final String INSTALL_VERSION = "runtimeInstallVersion";
