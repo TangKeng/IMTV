@@ -9,7 +9,6 @@ import android.view.ScaleGestureDetector;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
-import androidx.media3.common.VideoTransform;
 import androidx.media3.ui.PlayerView;
 
 import com.fongmi.android.tv.App;
@@ -31,6 +30,11 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
     private final Runnable endScaleCooldown = () -> scaling = false;
     private ScrollAction scrollAction = ScrollAction.PENDING;
     private boolean scaling;
+    /**
+     * 双指缩放是否已生效。私有 media3 裁剪掉了 VideoTransform / PlayerView 缩放 API，
+     * 画面无法放大，这里仅用本地状态保留「缩放按钮先复位」的语义与手势反馈。
+     */
+    private boolean scaled;
     private boolean doubleTap;
     private boolean multiTouch;
     private boolean animating;
@@ -73,9 +77,9 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
     public void resetScale() {
         App.removeCallbacks(endScaleCooldown);
         scaling = false;
+        scaled = false;
         pinchScale.reset();
         listener.onPinchScaleEnd();
-        if (!videoView.getVideoTransform().equals(VideoTransform.DEFAULT)) videoView.animateVideoTransform(VideoTransform.DEFAULT, 250);
     }
 
     public void setLock(boolean locked) {
@@ -84,7 +88,7 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
     }
 
     public boolean isScaled() {
-        return !videoView.getVideoTransform().equals(VideoTransform.DEFAULT);
+        return scaled;
     }
 
     private boolean isMultiTouch(MotionEvent e) {
@@ -228,15 +232,14 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
     public boolean onScaleBegin(@NonNull ScaleGestureDetector detector) {
         App.removeCallbacks(endScaleCooldown);
         if (!listener.isScaleEnabled() || hasScrollAction() || isSpeedPressActive() || locked || animating) return scaling = false;
-        videoView.finishVideoTransformAnimation();
-        VideoTransform transform = videoView.getVideoTransform();
-        pinchScale.setScale(transform.scaleX, transform.scaleY);
-        pinchContentBounds.set(videoView.getVideoBounds());
-        if (pinchContentBounds.isEmpty()) pinchContentBounds.set(0, 0, videoView.getWidth(), videoView.getHeight());
+        // 私有 media3 无 VideoTransform / getVideoBounds，画面缩放不可用；
+        // 这里只初始化手势所需的几何与缩放基线，用于驱动缩放比例提示。
+        pinchScale.setScale(1.0f, 1.0f);
+        pinchContentBounds.set(0, 0, videoView.getWidth(), videoView.getHeight());
         pivotX = pinchContentBounds.centerX();
         pivotY = pinchContentBounds.centerY();
-        translationX = transform.panX * pinchContentBounds.width() * transform.scaleX;
-        translationY = transform.panY * pinchContentBounds.height() * transform.scaleY;
+        translationX = 0;
+        translationY = 0;
         setPinchPivot(detector);
         beginPinchScale();
         return scaling = true;
@@ -266,12 +269,7 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
 
     @Override
     public void onScaleEnd(@NonNull ScaleGestureDetector detector) {
-        if (scaling && listener.isScaleEnabled()) {
-            float releasedX = PinchScale.releaseTranslation(translationX, pinchContentBounds.left, pinchContentBounds.right, pivotX, pinchScale.getScaleX(), pinchScale.getVisualScaleX(), videoView.getWidth());
-            float releasedY = PinchScale.releaseTranslation(translationY, pinchContentBounds.top, pinchContentBounds.bottom, pivotY, pinchScale.getScaleY(), pinchScale.getVisualScaleY(), videoView.getHeight());
-            VideoTransform target = videoTransform(pinchScale.getScaleX(), pinchScale.getScaleY(), releasedX, releasedY);
-            if (!target.equals(videoView.getVideoTransform())) videoView.animateVideoTransform(target, 180);
-        }
+        if (scaling && listener.isScaleEnabled()) scaled = pinchScale.getScaleX() > 1.0f || pinchScale.getScaleY() > 1.0f;
         pinchScale.end();
         listener.onPinchScaleEnd();
         App.post(endScaleCooldown, 500);
@@ -288,17 +286,9 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
         pinchScale.update(factor);
         if (PinchScale.shouldConstrainTranslation(previousScaleX, previousVisualScaleX, pinchScale.getScaleX(), pinchScale.getVisualScaleX())) translationX = PinchScale.constrainTranslation(translationX, pinchContentBounds.left, pinchContentBounds.right, pivotX, pinchScale.getVisualScaleX(), videoView.getWidth());
         if (PinchScale.shouldConstrainTranslation(previousScaleY, previousVisualScaleY, pinchScale.getScaleY(), pinchScale.getVisualScaleY())) translationY = PinchScale.constrainTranslation(translationY, pinchContentBounds.top, pinchContentBounds.bottom, pivotY, pinchScale.getVisualScaleY(), videoView.getHeight());
-        videoView.setVideoTransform(videoTransform(pinchScale.getVisualScaleX(), pinchScale.getVisualScaleY(), translationX, translationY));
+        // 画面变换已移除，保留比例回调让缩放提示照常显示。
         listener.onPinchScale(pinchScale.getScaleX(), pinchScale.getScaleY());
         return true;
-    }
-
-    private VideoTransform videoTransform(float scaleX, float scaleY, float translationX, float translationY) {
-        float offsetX = translationX + (1 - scaleX) * (pivotX - pinchContentBounds.centerX());
-        float offsetY = translationY + (1 - scaleY) * (pivotY - pinchContentBounds.centerY());
-        return new VideoTransform(scaleX, scaleY,
-                offsetX / (pinchContentBounds.width() * scaleX),
-                offsetY / (pinchContentBounds.height() * scaleY));
     }
 
     public interface Listener extends BaseInput.Listener {
