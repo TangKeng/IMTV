@@ -66,6 +66,8 @@ public class VodConfig extends BaseConfig {
     }
 
     public static void load(Config config, Callback callback) {
+        // 显式设置/切换地址：清除该地址的旧缓存，保证一定重新拉取最新内容。
+        ConfigCache.invalidate(config.getUrl());
         get().clear().config(config).load(callback);
     }
 
@@ -130,13 +132,25 @@ public class VodConfig extends BaseConfig {
         NodeRuntimeApi.LoadedConfig loaded = null;
         try {
             if (node) loaded = runtime.loadConfig(config.getUrl());
-            String json = node ? loaded.json() : Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
+            String json = node ? loaded.json() : getJson(config.getUrl());
             runtime.prune(loaded, Config.getAll(VOD).stream().map(Config::getUrl).toList(), config.getUrl());
             checkJson(config, Json.parse(json).getAsJsonObject(), loaded);
         } catch (Throwable e) {
             if (node) runtime.fail(loaded);
             throw e;
         }
+    }
+
+    /**
+     * 普通订阅地址的内容获取：12 小时内命中缓存则直接用缓存，否则联网拉取并写入缓存。
+     * node 配置依赖运行时会话，不能脱离 runtime 缓存，故仅作用于普通地址。
+     */
+    private String getJson(String url) throws Exception {
+        String cached = ConfigCache.get(url);
+        if (cached != null) return cached;
+        String json = Decoder.getJson(UrlUtil.convert(url), TAG);
+        ConfigCache.put(url, json);
+        return json;
     }
 
     @Override
