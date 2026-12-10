@@ -214,6 +214,14 @@ public class HomeActivity extends BaseActivity implements SiteListener, VodPrese
     private boolean mHistoryLogoFromAbove = true;
     /** 上一次解析出的焦点行号：用于判断进入「最近观看」的方向。 */
     private int mLastFocusedRow = -1;
+    /**
+     * 用户主动按上键从内容区回到主视觉行时的一次性复位标志。
+     *
+     * <p>以前用 {@code previousRow > hero} 判断「从下方回来」，但快速换行的焦点重组中间帧
+     * 会短暂把焦点甩回主视觉行，此时 previousRow 仍停在下面的行号 —— 补帧按 hero 行判定后
+     * 又 resetToFirst + ensureTop，把已经滚下去的列表拽回剧照位置。改为只认真实上键事件。</p>
+     */
+    private boolean mHeroResetPending;
     /** 已发起过 logo 补抓的片名：同一条记录反复获焦不重复排队。 */
     private final Set<String> mHistoryLogoRequested = new HashSet<>();
     /** 焦点行号短暂解不出时的补帧计数：快速换行最后一帧可能落在中间态，不补就永远卡住。 */
@@ -846,7 +854,8 @@ public class HomeActivity extends BaseActivity implements SiteListener, VodPrese
         int history = historyRowIndex();
         boolean inHistory = history >= 0 && row == history;
         // 进入方向只在这里判定一次：上一次停留的行在「最近观看」之上 → 向下进来。
-        boolean fromAbove = mLastFocusedRow <= history;
+        int previousRow = mLastFocusedRow;
+        boolean fromAbove = previousRow <= history;
         mLastFocusedRow = row;
         // 「最近观看」及其以下收起文字层；顶栏与主视觉行保持常驻。
         mHeroPresenter.setDetailsHidden(history >= 0 && row >= history);
@@ -855,6 +864,7 @@ public class HomeActivity extends BaseActivity implements SiteListener, VodPrese
         if (!show) {
             // 焦点进入历史行以下的内容：背景淡出并停表，保留最后看过的那一帧。
             // 同时还原「行下沿贴屏底」的对齐方式，后面的分类行仍按 Leanback 默认居中走。
+            mHeroResetPending = false;
             mHeroPresenter.setActive(false);
             mHeroPresenter.exitHistoryBackdrop(false);
         } else if (row < hero) {
@@ -862,21 +872,33 @@ public class HomeActivity extends BaseActivity implements SiteListener, VodPrese
             mHeroPresenter.setActive(true);
             mHeroPresenter.exitHistoryBackdrop(false);
         } else if (row == hero && indexOfHero() >= 0) {
-            // 回到主视觉行：从第 1 条重新开始轮换，并把列表复位到顶部 ——
-            // 文字层（含「查看详情」）的绝对位置由行高 440dp 决定，列表停在中间位置时
-            // 它会被整体上推，那就不是「原有布局位置关系」了。
+            // 主视觉行。复位只认「用户主动从下面按上键回来」这一种情况：
+            // mHeroResetPending 由 dispatchKeyEvent 在上键离开内容区时置位，到达这里消费。
+            // 冷启动落焦、顶栏 ↓ 下来、滚动 IDLE 补帧时焦点仍停在 hero 行，但用户其实在
+            // 下拉浏览 —— 这些没有上键事件的补帧一律不复位帧、不回顶列表。
+            // 这正是「下拉查看历史与其它资源却被弹回剧照位置」的根因：列表已经滚下去，
+            // 焦点却被 Leanback 重组甩回 hero 行，旧逻辑按 previousRow > hero 误判为
+            // 「从下方回来」，于是 resetToFirst + ensureTop 把列表拽回剧照位置。
             mHeroPresenter.setActive(true);
-            mHeroPresenter.exitHistoryBackdrop(true);
+            boolean cameFromBelow = mHeroResetPending;
+            mHeroResetPending = false;
+            mHeroPresenter.exitHistoryBackdrop(cameFromBelow);
             // 预先切到「行下沿贴屏底」的对齐方式：下一次按向下键时，Leanback 自己那一段
             // 焦点滚动就会直接滚到目标位置，不会先居中再被纠回来。
             HeroRowScroll.arm(mBinding.recycler, ResUtil.dp2px(HERO_BOTTOM_GAP_DP));
-            HeroRowScroll.ensureTop(mBinding.recycler, hero);
+            if (cameFromBelow) {
+                // 取消保护：焦点一旦离开主视觉行（用户又继续下拉），回顶协程立即停手，
+                // 不再用 scrollToPositionWithOffset(0) 把列表拽回剧照位置。
+                HeroRowScroll.ensureTop(mBinding.recycler, hero, () -> focusedRow(getCurrentFocus()) == hero);
+            }
         } else if (inHistory) {
             // 「最近观看」：具体剧照由卡片焦点回调推送；同时把区块下沿对齐到屏底 16dp。
             mHeroPresenter.setActive(true);
             // 兜底再 arm 一次：从恢复的焦点直接进来时可能没经过主视觉行。
             HeroRowScroll.arm(mBinding.recycler, ResUtil.dp2px(HERO_BOTTOM_GAP_DP));
-            HeroRowScroll.ensureBottom(mBinding.recycler, history, ResUtil.dp2px(HERO_BOTTOM_GAP_DP));
+            // 同样加守卫：焦点已经离开「最近观看」行就不再纠偏，避免和历史行以下的滚动作对拉。
+            HeroRowScroll.ensureBottom(mBinding.recycler, history, ResUtil.dp2px(HERO_BOTTOM_GAP_DP),
+                    () -> focusedRow(getCurrentFocus()) == history);
             /*
              * 卡片的焦点回调会在快速换行时先报一张旧的（焦点先进到记住的那张、再被
              * selectedPosition 归零拽到第一张），等真正稳定下来那张反而没回调。
@@ -2456,6 +2478,25 @@ public class HomeActivity extends BaseActivity implements SiteListener, VodPrese
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (KeyUtil.isActionDown(event) && !isVisible(mSheet.getRoot())) {
+            /*
+             * 从内容区按上键：标记「回到主视觉行时复位」。只认真实按键事件，
+             * 滚动补帧 / 焦点重组不得触发剧照复位与列表回顶。
+             */
+            if (KeyUtil.isUpKey(event) && isDescendant(getCurrentFocus(), mBinding.recycler)
+                    && focusedRow(getCurrentFocus()) > getDoubanHotIndex()) {
+                mHeroResetPending = true;
+            }
+            /*
+             * 主视觉行的 OK 键：只由「查看详情」按钮响应。焦点落在行容器上，按钮子 View
+             * 收不到 OK，这里按行号转发到 presenter 的统一入口；剧照 / 片名 / 简介 / 空白区
+             * 一律不再进入搜索结果。
+             */
+            if (KeyUtil.isEnterKey(event) && mHeroPresenter != null
+                    && isDescendant(getCurrentFocus(), mBinding.recycler)
+                    && focusedRow(getCurrentFocus()) == getDoubanHotIndex()) {
+                mHeroPresenter.performDetailClick();
+                return true;
+            }
             // 工具栏按 ↓：优先回到返回前记住的那张海报，而不是列表的默认选中项。
             if (KeyUtil.isDownKey(event) && isToolbarFocused()) {
                 if (restorePendingPoster()) return true;
@@ -2479,6 +2520,21 @@ public class HomeActivity extends BaseActivity implements SiteListener, VodPrese
             if (KeyUtil.isDownKey(event) && mBinding.recycler.hasFocus()
                     && focusedRow(getCurrentFocus()) == getDoubanHotIndex()
                     && focusFirstHistoryCard()) {
+                return true;
+            }
+            /*
+             * 主视觉行按 ←/→：手动前后翻页剧照。
+             *
+             * 以前这个监听挂在主视觉 item 的 root 上，但焦点实际落在 VerticalGridView 的
+             * 行容器上，OnKeyListener 从不回调 —— 表现就是「只有定时轮换，不能前后查看」。
+             * 这里在 Activity 入口按行号判定：只有焦点确实在主视觉行时才消费左右键，
+             * 其它行（最近观看 / 分类 / 站源）的左右键仍交给各自 HorizontalGridView 横移。
+             * 主视觉是通栏 item（占满整行、左右无相邻项），消费掉不会损失任何焦点移动。
+             */
+            if ((KeyUtil.isLeftKey(event) || KeyUtil.isRightKey(event)) && mHeroPresenter != null
+                    && isDescendant(getCurrentFocus(), mBinding.recycler)
+                    && focusedRow(getCurrentFocus()) == getDoubanHotIndex()) {
+                mHeroPresenter.stepHero(KeyUtil.isLeftKey(event) ? -1 : 1);
                 return true;
             }
         }

@@ -39,6 +39,11 @@ import kotlin.math.abs
  * [ensureBottom] / [ensureTop] 是校验兜底：不同 Leanback 版本对齐算法可能有出入，
  * 位置偏差超过 2px 才补一次绝对锚定（幂等），正常情况下一帧都不动。
  */
+/** 焦点守卫：返回目标行是否仍是当前焦点所在行；false 时正在进行的落位协程立即停手。 */
+fun interface FocusGuard {
+    operator fun invoke(): Boolean
+}
+
 object HeroRowScroll {
 
     private const val TAG = "HeroRowScroll"
@@ -97,17 +102,24 @@ object HeroRowScroll {
         Log.i(TAG, "release")
     }
 
-    /** 校验「最近观看」下沿是否真的落在 屏底 − [gapPx]；偏差 &gt; 2px 才补一次锚定。 */
+    /**
+     * 校验「最近观看」下沿是否真的落在 屏底 − [gapPx]；偏差 &gt; 2px 才补一次锚定。
+     *
+     * [guard] 返回 false（焦点已离开目标行）时立即停手：避免用户继续下拉时，
+     * 还在途的锚定把列表重新拽回历史行。
+     */
     @JvmStatic
-    fun ensureBottom(recycler: RecyclerView, position: Int, gapPx: Int) {
+    @JvmOverloads
+    fun ensureBottom(recycler: RecyclerView, position: Int, gapPx: Int, guard: FocusGuard? = null) {
         if (position < 0) return
         job?.cancel()
         job = scope.launch {
             try {
                 val row = awaitRow(recycler, position) ?: return@launch
-                if (row.height <= 0) return@launch
-                awaitSettled(recycler, position)
-                converge(recycler, position, recycler.bottom - gapPx - row.height)
+                if (row.height <= 0 || guard?.invoke() == false) return@launch
+                awaitSettled(recycler, position, guard)
+                if (guard?.invoke() == false) return@launch
+                converge(recycler, position, recycler.bottom - gapPx - row.height, guard)
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
@@ -116,16 +128,24 @@ object HeroRowScroll {
         }
     }
 
-    /** 校验列表是否真的回到顶部；还在半路才补一次锚定。 */
+    /**
+     * 校验列表是否真的回到顶部；还在半路才补一次锚定。
+     *
+     * [guard] 返回 false（焦点已离开主视觉行）时立即停手：这正是「下拉被弹回剧照」
+     * 的根因 —— 焦点已经下移，旧协程却仍在执行 scrollToPositionWithOffset(0) 把列表拽回。
+     */
     @JvmStatic
-    fun ensureTop(recycler: RecyclerView, position: Int) {
+    @JvmOverloads
+    fun ensureTop(recycler: RecyclerView, position: Int, guard: FocusGuard? = null) {
         if (position < 0) return
         job?.cancel()
         job = scope.launch {
             try {
                 awaitRow(recycler, position) ?: return@launch
-                awaitSettled(recycler, position)
+                if (guard?.invoke() == false) return@launch
+                awaitSettled(recycler, position, guard)
                 repeat(6) { attempt ->
+                    if (guard?.invoke() == false) return@launch
                     if (!recycler.canScrollVertically(-1)) return@launch
                     val manager = recycler.layoutManager as? LinearLayoutManager ?: return@launch
                     Log.i(TAG, "ensureTop attempt=$attempt top=${rowTop(recycler, position)}")
@@ -157,11 +177,12 @@ object HeroRowScroll {
         return recycler.findViewHolderForAdapterPosition(position)?.itemView
     }
 
-    /** 等父网格自己的焦点滚动落定：连续 [STABLE_FRAMES] 帧位置不变。 */
-    private suspend fun awaitSettled(recycler: RecyclerView, position: Int) {
+    /** 等父网格自己的焦点滚动落定：连续 [STABLE_FRAMES] 帧位置不变。guard 失效立即返回。 */
+    private suspend fun awaitSettled(recycler: RecyclerView, position: Int, guard: FocusGuard? = null) {
         var last = Int.MIN_VALUE
         var stable = 0
         repeat(MAX_SAMPLE_FRAMES) {
+            if (guard?.invoke() == false) return
             val top = rowTop(recycler, position) ?: return@repeat
             if (top == last) {
                 if (++stable >= STABLE_FRAMES) return
@@ -173,9 +194,10 @@ object HeroRowScroll {
         }
     }
 
-    private suspend fun converge(recycler: RecyclerView, position: Int, targetTop: Int) {
+    private suspend fun converge(recycler: RecyclerView, position: Int, targetTop: Int, guard: FocusGuard? = null) {
         val row = recycler.findViewHolderForAdapterPosition(position)?.itemView ?: return
         repeat(4) { attempt ->
+            if (guard?.invoke() == false) return
             if (!row.isAttachedToWindow) return
             val loc = IntArray(2)
             row.getLocationOnScreen(loc)

@@ -13,7 +13,6 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.LeadingMarginSpan;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -223,6 +222,30 @@ public class DoubanHotPresenter extends Presenter {
         else current.stop();
     }
 
+    /**
+     * 主视觉剧照前后翻页（由 Activity 在主视觉行收到左右键时调用）。
+     *
+     * <p>与 7 秒自动轮换共用同一个 {@link Holder#show(int, boolean)} 与 {@code restart()}：
+     * 手动翻一页后立即重排定时器，避免刚翻页就被马上到来的自动轮换盖掉。历史记录接管
+     * 背景时（externalItem 非空）不响应，避免把用户正在看的历史剧照抢回榜单。</p>
+     */
+    public void stepHero(int delta) {
+        if (current == null || externalItem != null || !active) return;
+        current.step(delta);
+    }
+
+    /**
+     * 「查看详情」的唯一入口：只由详情页按钮的点击，或 Activity 在主视觉行转发 OK 键触发。
+     *
+     * <p>焦点落在 Leanback 行容器上，按钮子 View 收不到 OK 键；Activity 按行号判定后调这里，
+     * 剧照、片名、简介等其它区域一律不再进入搜索结果。</p>
+     */
+    public void performDetailClick() {
+        if (current == null) return;
+        DoubanHotItem item = current.current();
+        if (item != null) listener.onDoubanHotClick(item);
+    }
+
     /** 当前挂载的 Holder：滚动回收后为 null，轮换随之停摆，回来时由 bind 重建。 */
     private Holder current;
 
@@ -379,24 +402,15 @@ public class DoubanHotPresenter extends Presenter {
         private void setListeners() {
             // 聚焦放大动画已取消；按钮改用「底色 + 文字色」两态反馈（见 styleAction）。
             binding.getRoot().setOnFocusChangeListener((view, hasFocus) -> styleAction(hasFocus));
-            binding.getRoot().setOnKeyListener((view, keyCode, event) -> {
-                if (event.getAction() != KeyEvent.ACTION_DOWN || items.size() < 2) return false;
-                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    show(index - 1, true);
-                    restart();
-                    return true;
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    show(index + 1, true);
-                    restart();
-                    return true;
-                }
-                return false;
-            });
-            binding.getRoot().setOnClickListener(view -> {
-                DoubanHotItem item = current();
-                if (item != null) listener.onDoubanHotClick(item);
-            });
+            /*
+             * 左右键切换与点击都已上移/收窄：
+             * - 左右键由 HomeActivity.dispatchKeyEvent 调 presenter.stepHero()（焦点在行容器上，
+             *   item 根收不到方向键）；
+             * - 点击只认「查看详情」按钮。过去监听挂在 root 上，通栏 item 的剧照、片名、
+             *   简介乃至空白区都能点，误触即进搜索结果。现在按钮点击与遥控器 OK（Activity
+             *   按行号转发）共用 presenter.performDetailClick() 一个入口。
+             */
+            binding.action.setOnClickListener(view -> DoubanHotPresenter.this.performDetailClick());
         }
 
         /**
@@ -748,6 +762,17 @@ public class DoubanHotPresenter extends Presenter {
             externalFrame = false;
             index = 0;
             show(0, true);
+            restart();
+        }
+
+        /**
+         * 手动前后翻页：±1 并从头计时 7 秒。
+         * <p>剧照不足 2 张时翻页没有意义，直接忽略（与选中逻辑 items.size()&lt;2 时停用一致）。
+         * show() 内部用 floorMod 做环绕，首尾相接。</p>
+         */
+        private void step(int delta) {
+            if (items.size() < 2) return;
+            show(index + delta, true);
             restart();
         }
 
