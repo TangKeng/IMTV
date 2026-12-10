@@ -635,4 +635,6 @@
     <string name="notice_reset_done">已恢复默认关键字</string>
     <string name="danmaku_search_failed">弹幕搜索失败</string>
     <string name="notice_hint">命中下方任一关键字的提示不再弹出；站源播报、弹幕播报与弹幕搜索提示都走这套规则，不影响播放与弹幕加载</string>
+    <string name="scan_hint">请将摄像头对准二维码</string>
+    <string name="scan_fill">扫码填入</string>
 </resources>

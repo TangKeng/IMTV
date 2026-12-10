@@ -1,8 +1,12 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
@@ -12,6 +16,7 @@ import com.fongmi.android.tv.databinding.DialogTmdbKeyBinding;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.TmdbListener;
 import com.fongmi.android.tv.setting.TmdbSetting;
+import com.fongmi.android.tv.ui.activity.ScanActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.greenrobot.eventbus.EventBus;
@@ -61,15 +66,28 @@ public class TmdbKeyDialog extends BaseAlertDialog {
         binding.positive.setOnClickListener(this::onSave);
         binding.negative.setOnClickListener(view -> dismiss());
         binding.phone.setOnClickListener(view -> LocalConnectDialog.show(requireActivity(), "tmdb"));
+        binding.scan.setOnClickListener(view -> scanLauncher.launch(ScanActivity.create(requireContext())));
     }
 
     /** 手机端同步过来的密钥：只填输入框，仍由用户按「确定」保存。 */
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onServerEvent(ServerEvent event) {
         if (event.type() != ServerEvent.Type.TMDB || !isAdded()) return;
-        binding.key.setText(event.name());
+        setKey(event.name());
+    }
+
+    /** 回填密钥（扫码 / 手机同步）：只填输入框，仍由用户按「确定」保存。 */
+    private void setKey(String key) {
+        if (TextUtils.isEmpty(key)) return;
+        binding.key.setText(key);
         binding.key.setSelection(binding.key.getText().length());
     }
+
+    private final ActivityResultLauncher<Intent> scanLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || !isAdded()) return;
+        String content = result.getData().getStringExtra(ScanActivity.EXTRA_CONTENT);
+        if (!TextUtils.isEmpty(content)) setKey(content.trim());
+    });
 
     private void onSave(View view) {
         TmdbSetting.putApiKey(binding.key.getText().toString());

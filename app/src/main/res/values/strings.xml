@@ -652,4 +652,6 @@
     <string name="notice_reset_done">Default keywords restored</string>
     <string name="danmaku_search_failed">Danmaku search failed</string>
     <string name="notice_hint">Notifications matching any keyword below are suppressed. Source announcements, danmaku broadcasts and danmaku search messages all use this rule; playback and danmaku loading are unaffected.</string>
+    <string name="scan_hint">Point the camera at the QR code</string>
+    <string name="scan_fill">Scan to fill</string>
 </resources>

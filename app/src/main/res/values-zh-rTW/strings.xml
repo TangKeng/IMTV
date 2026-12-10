@@ -635,4 +635,6 @@
     <string name="notice_reset_done">已恢復預設關鍵字</string>
     <string name="danmaku_search_failed">彈幕搜尋失敗</string>
     <string name="notice_hint">命中下方任一關鍵字的提示不再彈出；站源播報、彈幕播報與彈幕搜尋提示都走這套規則，不影響播放與彈幕載入</string>
+    <string name="scan_hint">請將鏡頭對準二維碼</string>
+    <string name="scan_fill">掃碼填入</string>
 </resources>

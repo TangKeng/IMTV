@@ -17,6 +17,7 @@ import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.databinding.DialogConfigBinding;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.ConfigListener;
+import com.fongmi.android.tv.ui.activity.ScanActivity;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.utils.FileChooser;
 import com.fongmi.android.tv.utils.UrlUtil;
@@ -31,6 +32,8 @@ public class ConfigDialog extends BaseAlertDialog {
     private DialogConfigBinding binding;
     private boolean append = true;
     private boolean edit;
+    /** 扫码/手机同步回填时抑制 detect()，避免单字符 h/f/a 被误补全协议头。 */
+    private boolean suppressDetect;
     private String url;
     private int type;
 
@@ -74,6 +77,7 @@ public class ConfigDialog extends BaseAlertDialog {
     @Override
     protected void initEvent() {
         binding.phone.setOnClickListener(view -> LocalConnectDialog.show(requireActivity(), "settings"));
+        binding.scan.setOnClickListener(view -> scanLauncher.launch(ScanActivity.create(requireContext())));
         binding.choose.setOnClickListener(this::onChoose);
         binding.positive.setOnClickListener(this::onPositive);
         binding.negative.setOnClickListener(this::onNegative);
@@ -98,6 +102,7 @@ public class ConfigDialog extends BaseAlertDialog {
     }
 
     private void detect(String s) {
+        if (suppressDetect) return;
         if (append && "h".equalsIgnoreCase(s)) {
             append = false;
             binding.text.append("ttp://");
@@ -138,8 +143,17 @@ public class ConfigDialog extends BaseAlertDialog {
     public void onServerEvent(ServerEvent event) {
         if (event.type() != ServerEvent.Type.SETTING) return;
         binding.name.setText(event.name());
-        binding.text.setText(event.text());
+        setAddress(event.text());
+    }
+
+    /** 回填地址（扫码 / 手机同步）：只填输入框，仍由用户按「确定」保存。 */
+    private void setAddress(String text) {
+        if (text == null) return;
+        suppressDetect = true;
+        binding.text.setText(text);
         binding.text.setSelection(binding.text.getText().length());
+        suppressDetect = false;
+        append = false;
     }
 
     @Override
@@ -158,6 +172,12 @@ public class ConfigDialog extends BaseAlertDialog {
     }
 
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> FileChooser.getFileUri(result, this::setConfig));
+
+    private final ActivityResultLauncher<Intent> scanLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || !isAdded()) return;
+        String content = result.getData().getStringExtra(ScanActivity.EXTRA_CONTENT);
+        if (!TextUtils.isEmpty(content)) setAddress(content.trim());
+    });
 
     private void setConfig(Uri uri) {
         if (!isAdded()) return;

@@ -15,6 +15,15 @@
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- 扫码填入地址 / TMDB 密钥：TV 多数无摄像头，声明为非必需特性 -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
     <application android:banner="@mipmap/ic_banner">
 
         <meta-data
@@ -271,6 +280,10 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:screenOrientation="sensorLandscape" />
 
+        <activity
+            android:name=".ui.activity.ScanActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:screenOrientation="sensorLandscape" />
 
 
         <service
