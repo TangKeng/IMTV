@@ -75,4 +75,7 @@
 
     <string name="subtitle_search_api_title">Assrt</string>
 
+    <string name="play_fullscreen">全屏</string>
+    <string name="play_fullscreen_exit">退出全屏</string>
+
 </resources>

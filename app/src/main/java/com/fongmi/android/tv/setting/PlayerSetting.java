@@ -52,7 +52,15 @@ public class PlayerSetting {
      * 没有 {@code size} 键，读到的就是新默认值「中」；手动设置过的用户键已存在，保持其选择。</p>
      */
     public static int getSize() {
-        return Math.clamp(Prefers.getInt("size", 1), MIN_SIZE, MAX_SIZE);
+        return getSize(1);
+    }
+
+    /**
+     * 指定首次安装默认档位。mobile 端用「大」(2)，leanback 端沿用 {@link #getSize()} 的「中」(1)。
+     * 已保存过偏好的用户不受影响。
+     */
+    public static int getSize(int fallback) {
+        return Math.clamp(Prefers.getInt("size", fallback), MIN_SIZE, MAX_SIZE);
     }
 
     public static void putSize(int size) {

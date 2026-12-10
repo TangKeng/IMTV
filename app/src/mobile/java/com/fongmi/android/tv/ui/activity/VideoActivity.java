@@ -389,6 +389,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.heading.setOnLongClickListener(view -> onChange());
         mBinding.control.right.lock.setOnClickListener(view -> onLock());
         mBinding.control.right.rotate.setOnClickListener(view -> onRotate());
+        mBinding.control.fullscreen.setOnClickListener(view -> onFullscreenToggle());
         mBinding.control.danmaku.setOnClickListener(view -> onDanmakuShow());
         mBinding.control.action.text.setOnClickListener(this::onTrack);
         mBinding.control.action.audio.setOnClickListener(this::onTrack);
@@ -1715,8 +1716,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         return fullscreen;
     }
 
+    private void onFullscreenToggle() {
+        if (isFullscreen()) exitFullscreen();
+        else enterFullscreen();
+    }
+
     private void setFullscreen(boolean fullscreen) {
         Util.toggleFullscreen(this, this.fullscreen = fullscreen);
+        mBinding.control.fullscreen.setImageResource(fullscreen ? R.drawable.ic_control_fullscreen_exit : R.drawable.ic_control_fullscreen);
+        mBinding.control.fullscreen.setContentDescription(getString(fullscreen ? R.string.play_fullscreen_exit : R.string.play_fullscreen));
     }
 
     public boolean isUseParse() {

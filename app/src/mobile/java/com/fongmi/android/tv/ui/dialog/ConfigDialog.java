@@ -18,6 +18,7 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.databinding.DialogConfigBinding;
 import com.fongmi.android.tv.impl.ConfigListener;
+import com.fongmi.android.tv.ui.activity.ScanActivity;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.utils.FileChooser;
 import com.fongmi.android.tv.utils.UrlUtil;
@@ -28,6 +29,8 @@ public class ConfigDialog extends BaseAlertDialog {
     private DialogConfigBinding binding;
     private boolean append = true;
     private boolean edit;
+    /** 扫码回填时抑制 detect()，避免单字符 h/f/a 被误补全协议头。 */
+    private boolean suppressDetect;
     private String ori;
     private int type;
 
@@ -70,6 +73,7 @@ public class ConfigDialog extends BaseAlertDialog {
     @Override
     protected void initEvent() {
         binding.choose.setEndIconOnClickListener(this::onChoose);
+        binding.scan.setOnClickListener(view -> scanLauncher.launch(ScanActivity.create(requireContext())));
         TooltipCompat.setTooltipText(binding.choose.findViewById(com.google.android.material.R.id.text_input_end_icon), binding.choose.getEndIconContentDescription());
         binding.url.addTextChangedListener(new CustomTextListener() {
             @Override
@@ -92,6 +96,7 @@ public class ConfigDialog extends BaseAlertDialog {
     }
 
     private void detect(String s) {
+        if (suppressDetect) return;
         if (append && "h".equalsIgnoreCase(s)) {
             append = false;
             binding.url.append("ttp://");
@@ -117,7 +122,23 @@ public class ConfigDialog extends BaseAlertDialog {
         dismiss();
     }
 
+    /** 回填地址（扫码）：只填输入框，仍由用户按「确定」保存。 */
+    private void setAddress(String text) {
+        if (text == null) return;
+        suppressDetect = true;
+        binding.url.setText(text);
+        binding.url.setSelection(binding.url.getText().length());
+        suppressDetect = false;
+        append = false;
+    }
+
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> FileChooser.getFileUri(result, this::setConfig));
+
+    private final ActivityResultLauncher<Intent> scanLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || !isAdded()) return;
+        String content = result.getData().getStringExtra(ScanActivity.EXTRA_CONTENT);
+        if (!TextUtils.isEmpty(content)) setAddress(content.trim());
+    });
 
     private void setConfig(Uri uri) {
         if (!isAdded()) return;

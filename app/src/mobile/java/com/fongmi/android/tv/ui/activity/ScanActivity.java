@@ -1,9 +1,11 @@
 package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.viewbinding.ViewBinding;
@@ -21,11 +23,23 @@ import java.util.List;
 
 public class ScanActivity extends BaseActivity implements BarcodeCallback {
 
+    /** 输入框回填用的原始文本 extra（与 leanback 端同名）。 */
+    public static final String EXTRA_CONTENT = "content";
+    /** 设备绑定场景沿用原有 extra。 */
+    private static final String EXTRA_ADDRESS = "address";
+    /** 启动参数：true = 不过滤内容、回传原始文本；false = 原设备绑定逻辑。 */
+    private static final String EXTRA_RAW = "raw";
+
     private ActivityScanBinding mBinding;
     private CaptureManager mCapture;
 
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, ScanActivity.class));
+    }
+
+    /** 供配置输入框用 ActivityResultLauncher 启动：回传扫码得到的原始文本。 */
+    public static Intent create(Context context) {
+        return new Intent(context, ScanActivity.class).putExtra(EXTRA_RAW, true);
     }
 
     @Override
@@ -47,8 +61,18 @@ public class ScanActivity extends BaseActivity implements BarcodeCallback {
 
     @Override
     public void barcodeResult(BarcodeResult result) {
-        if (!result.getText().startsWith("http")) return;
-        setResult(RESULT_OK, new Intent().putExtra("address", result.getText()));
+        String text = result.getText();
+        if (TextUtils.isEmpty(text)) return;
+        Intent data;
+        if (getIntent().getBooleanExtra(EXTRA_RAW, false)) {
+            // 配置回填：TMDB 密钥、订阅地址等都可能是非 http 文本，交给调用方自行处理。
+            data = new Intent().putExtra(EXTRA_CONTENT, text);
+        } else {
+            // 设备绑定：沿用原有的 http 过滤与 extra，避免影响已有配对流程。
+            if (!text.startsWith("http")) return;
+            data = new Intent().putExtra(EXTRA_ADDRESS, text);
+        }
+        setResult(RESULT_OK, data);
         finish();
     }
 

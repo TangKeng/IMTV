@@ -163,18 +163,31 @@
         android:layout_centerVertical="true"
         android:layout_marginEnd="4dp" />
 
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <RelativeLayout
         android:id="@+id/bottom"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:orientation="vertical"
         android:paddingBottom="8dp">
+
+        <!-- 全屏切换置于时间轴上方、控制区右下角；action 仅在全屏时显示，不影响该按钮 -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/fullscreen"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentEnd="true"
+            android:layout_alignParentTop="true"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/play_fullscreen"
+            android:scaleType="center"
+            android:src="@drawable/ic_control_fullscreen" />
 
         <androidx.media3.ui.PlayerSeekView
             android:id="@+id/seek"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_below="@id/fullscreen"
             android:paddingStart="16dp"
             android:paddingEnd="16dp" />
 
@@ -182,7 +195,8 @@
             android:id="@+id/action"
             layout="@layout/view_control_vod_action"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:layout_below="@id/seek" />
 
-    </androidx.appcompat.widget.LinearLayoutCompat>
+    </RelativeLayout>
 </RelativeLayout>
