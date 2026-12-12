@@ -141,4 +141,32 @@
     <string name="setting_cache_clear_confirm">Clear app cache? Temporary files will be removed.</string>
     <string name="episode_range">%1$d-%2$d</string>
 
+    <string name="vod_group_title">VOD Address Groups</string>
+    <string name="vod_group_entry">VOD Address</string>
+    <string name="vod_group_count">%1$d groups</string>
+    <string name="vod_group_empty">No groups yet. Tap Add to create a named switching profile.</string>
+    <string name="vod_group_add">Add group</string>
+    <string name="vod_group_edit">Edit group</string>
+    <string name="vod_group_delete">Delete group</string>
+    <string name="vod_group_name">Group name</string>
+    <string name="vod_group_url">VOD address</string>
+    <string name="vod_group_home">Home site (key)</string>
+    <string name="vod_group_parse">Parser</string>
+    <string name="vod_group_home_select">Select home site</string>
+    <string name="vod_group_parse_select">Select parser</string>
+    <string name="vod_group_default">Default</string>
+    <string name="vod_group_detail">Home: %1$s · Parser: %2$s</string>
+    <string name="vod_group_current">In use</string>
+    <string name="vod_group_name_required">Please enter a group name</string>
+    <string name="vod_group_name_duplicate">This name is already used</string>
+    <string name="vod_group_url_required">Please enter a VOD address</string>
+    <string name="vod_group_url_invalid">Address must start with http(s)://, file:// or assets://</string>
+    <string name="vod_group_saved">Saved</string>
+    <string name="vod_group_deleted">Deleted</string>
+    <string name="vod_group_delete_confirm">Delete this group?</string>
+    <string name="vod_group_apply_confirm">Switch to this group? The current VOD address, home site and parser will be replaced.</string>
+    <string name="vod_group_applied">Switched</string>
+    <string name="vod_group_apply_invalid">This group is incomplete, please edit it first</string>
+    <string name="vod_group_switch_title">Switch VOD address</string>
+    <string name="vod_group_empty_hint">No VOD groups yet. Add one in Settings first.</string>
 </resources>

@@ -13,26 +13,20 @@ import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Updater;
 import com.fongmi.android.tv.api.config.VodConfig;
-import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.FragmentSettingBinding;
 import com.fongmi.android.tv.db.BackupManager;
-import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
-import com.fongmi.android.tv.impl.ConfigListener;
-import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.LanguageSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.setting.VodGroupSetting;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.activity.CacheManageActivity;
+import com.fongmi.android.tv.ui.activity.VodGroupActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
-import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DeviceConnectDialog;
-import com.fongmi.android.tv.ui.dialog.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.RestoreDialog;
-import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.ui.dialog.ThemeDialog;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.Notify;
@@ -42,14 +36,10 @@ import com.github.catvod.bean.Doh;
 import com.github.catvod.net.OkHttp;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import org.greenrobot.eventbus.EventBus;
-import org.greenrobot.eventbus.Subscribe;
-import org.greenrobot.eventbus.ThreadMode;
-
 import java.util.ArrayList;
 import java.util.List;
 
-public class SettingFragment extends BaseFragment implements ConfigListener, SiteListener, ThemeDialog.Listener {
+public class SettingFragment extends BaseFragment implements ThemeDialog.Listener {
 
     private FragmentSettingBinding mBinding;
     private String[] size;
@@ -86,11 +76,14 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     @Override
     protected void initView() {
-        EventBus.getDefault().register(this);
-        mBinding.vodUrl.setText(VodConfig.getDesc());
         mBinding.versionText.setText(BuildConfig.VERSION_NAME);
         setOtherText();
         setCacheText();
+        setVodGroupText();
+    }
+
+    private void setVodGroupText() {
+        mBinding.vodGroupText.setText(getString(R.string.vod_group_count, VodGroupSetting.getAll().size()));
     }
 
     private void setOtherText() {
@@ -112,7 +105,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     @Override
     protected void initEvent() {
-        mBinding.vod.setOnClickListener(this::onVod);
+        mBinding.vodGroup.setOnClickListener(this::onVodGroup);
         mBinding.doh.setOnClickListener(this::setDoh);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.cache.setOnClickListener(this::onCache);
@@ -123,10 +116,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.danmaku.setOnClickListener(this::onDanmaku);
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
-        mBinding.vod.setOnLongClickListener(this::onVodEdit);
-        mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.incognito.setOnClickListener(this::setIncognito);
-        mBinding.vodHistory.setOnClickListener(this::onVodHistory);
         mBinding.themeColor.setOnClickListener(this::onThemeColor);
         mBinding.language.setOnClickListener(this::setLanguage);
         mBinding.settingToolbar.setOnMenuItemClickListener(this::onMenuItemClick);
@@ -136,16 +126,6 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         if (item.getItemId() != R.id.deviceConnect) return false;
         DeviceConnectDialog.show(requireActivity());
         return true;
-    }
-
-    @Override
-    public void setConfig(Config config) {
-        if (config.getUrl().startsWith("file")) PermissionUtil.requestFile(this, allGranted -> load(config));
-        else load(config);
-    }
-
-    private void load(Config config) {
-        VodConfig.load(config, getCallback());
     }
 
     private Callback getCallback() {
@@ -170,31 +150,13 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     }
 
     @Override
-    public void setSite(Site item) {
-        VodConfig.get().setHome(item);
-    }
-
-    @Override
     public void setTheme(int color) {
         Setting.putThemeColor(color);
         RefreshEvent.theme();
     }
 
-    private void onVod(View view) {
-        ConfigDialog.create().vod().show(this);
-    }
-
-    private boolean onVodEdit(View view) {
-        ConfigDialog.create().vod().edit().show(this);
-        return true;
-    }
-
-    private void onVodHome(View view) {
-        SiteDialog.create().search().change().show(this);
-    }
-
-    private void onVodHistory(View view) {
-        HistoryDialog.create().vod().show(this);
+    private void onVodGroup(View view) {
+        VodGroupActivity.start(requireActivity());
     }
 
     private void onPlayer(View view) {
@@ -316,21 +278,10 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         VodConfig.get().init().load(getCallback());
     }
 
-    @Subscribe(threadMode = ThreadMode.MAIN)
-    public void onConfigEvent(ConfigEvent event) {
-        if (event.type() != ConfigEvent.Type.COMMON) return;
-        mBinding.vodUrl.setText(VodConfig.getDesc());
-    }
-
     @Override
     public void onHiddenChanged(boolean hidden) {
         if (hidden) return;
         setCacheText();
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        EventBus.getDefault().unregister(this);
+        setVodGroupText();
     }
 }

@@ -11,6 +11,7 @@ import com.fongmi.android.tv.api.TmdbStore;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.db.BackupFiles;
 import com.fongmi.android.tv.setting.TmdbSetting;
+import com.fongmi.android.tv.setting.VodGroupSetting;
 import com.fongmi.android.tv.utils.DoubanHot;
 import com.fongmi.android.tv.utils.HomeBoard;
 import com.fongmi.android.tv.utils.RankLatest;
@@ -144,6 +145,7 @@ public class Backup {
         TmdbSetting.reset();
         TmdbStore.reset();
         TmdbLog.reset();
+        VodGroupSetting.reset();
         TmdbApi.resetState();
         DoubanHot.reset();
         RankLatest.reset();

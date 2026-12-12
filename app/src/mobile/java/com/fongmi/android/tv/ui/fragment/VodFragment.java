@@ -22,15 +22,16 @@ import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Value;
+import com.fongmi.android.tv.bean.VodGroup;
 import com.fongmi.android.tv.databinding.FragmentVodBinding;
 import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.event.StateEvent;
 import com.fongmi.android.tv.impl.Callback;
-import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.FilterListener;
 import com.fongmi.android.tv.impl.SiteListener;
+import com.fongmi.android.tv.setting.VodGroupSetting;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
@@ -38,13 +39,14 @@ import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.adapter.TypeAdapter;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.FilterDialog;
-import com.fongmi.android.tv.ui.dialog.HistoryDialog;
 import com.fongmi.android.tv.ui.dialog.LinkDialog;
 import com.fongmi.android.tv.ui.dialog.ReceiveDialog;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -54,7 +56,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-public class VodFragment extends BaseFragment implements ConfigListener, SiteListener, FilterListener, TypeAdapter.OnClickListener {
+public class VodFragment extends BaseFragment implements SiteListener, FilterListener, TypeAdapter.OnClickListener {
 
     private FragmentVodBinding mBinding;
     private SiteViewModel mViewModel;
@@ -168,7 +170,54 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private void onLogo(View view) {
-        HistoryDialog.create().vod().readOnly().show(this);
+        List<VodGroup> groups = VodGroupSetting.getAll();
+        if (groups.isEmpty()) {
+            Notify.show(R.string.vod_group_empty_hint);
+            return;
+        }
+        String[] names = new String[groups.size()];
+        for (int i = 0; i < groups.size(); i++) names[i] = groups.get(i).getDesc();
+        String current = VodConfig.getUrl();
+        int checked = -1;
+        for (int i = 0; i < groups.size(); i++) if (groups.get(i).getUrl().equals(current)) checked = i;
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setTitle(R.string.vod_group_switch_title)
+                .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    applyGroup(groups.get(which));
+                })
+                .setNegativeButton(R.string.dialog_negative, null)
+                .show();
+    }
+
+    private void applyGroup(VodGroup group) {
+        Config config = Config.find(group.getUrl(), group.getName(), Config.VOD);
+        config.setHome(group.getHome());
+        config.setParse(group.getParse());
+        config.save();
+        if (group.getUrl().startsWith("file")) PermissionUtil.requestFile(this, granted -> {
+            if (granted) loadConfig(config);
+        });
+        else loadConfig(config);
+    }
+
+    private void loadConfig(Config config) {
+        VodConfig.load(config, new Callback() {
+            @Override
+            public void start() {
+                showProgress();
+                hideContent();
+                setTitle();
+                setLogo();
+            }
+
+            @Override
+            public void error(String msg) {
+                Notify.dismiss();
+                Notify.show(msg);
+                showContent();
+            }
+        });
     }
 
     private void onSite(View view) {
@@ -254,26 +303,6 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onCastEvent(CastEvent event) {
         ReceiveDialog.create().event(event).show(this);
-    }
-
-    @Override
-    public void setConfig(Config config) {
-        VodConfig.load(config, new Callback() {
-            @Override
-            public void start() {
-                showProgress();
-                hideContent();
-                setTitle();
-                setLogo();
-            }
-
-            @Override
-            public void error(String msg) {
-                Notify.dismiss();
-                Notify.show(msg);
-                showContent();
-            }
-        });
     }
 
     @Override
