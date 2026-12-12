@@ -1,0 +1,175 @@
+package com.fongmi.android.tv.ui.activity;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.StatFs;
+import android.view.MenuItem;
+import android.view.View;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.offline.Download;
+import androidx.media3.exoplayer.offline.DownloadManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.viewbinding.ViewBinding;
+
+import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.databinding.ActivityCacheManageBinding;
+import com.fongmi.android.tv.download.VodDownload;
+import com.fongmi.android.tv.ui.adapter.CacheManageAdapter;
+import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.dialog.CompletedEpisodeDialog;
+import com.fongmi.android.tv.ui.dialog.DownloadManageDialog;
+import com.fongmi.android.tv.utils.FileUtil;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.tabs.TabLayout;
+
+import java.util.List;
+
+/** 下载管理页：标签页切换「已下载 / 下载中」，按「站点源 + 剧名」聚合下载项。 */
+@UnstableApi
+public class CacheManageActivity extends BaseActivity implements CacheManageAdapter.Listener {
+
+    private ActivityCacheManageBinding mBinding;
+    private CacheManageAdapter mAdapter;
+    private boolean showCompleted = true;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            refresh();
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    private final DownloadManager.Listener listener = new DownloadManager.Listener() {
+        @Override
+        public void onDownloadChanged(DownloadManager manager, Download download, Exception error) {
+            runOnUiThread(CacheManageActivity.this::refresh);
+        }
+
+        @Override
+        public void onDownloadRemoved(DownloadManager manager, Download download) {
+            runOnUiThread(CacheManageActivity.this::refresh);
+        }
+    };
+
+    public static void start(Activity activity) {
+        activity.startActivity(new Intent(activity, CacheManageActivity.class));
+    }
+
+    @Override
+    protected ViewBinding getBinding() {
+        return mBinding = ActivityCacheManageBinding.inflate(getLayoutInflater());
+    }
+
+    @Override
+    public void setSupportActionBar(@Nullable Toolbar toolbar) {
+        super.setSupportActionBar(toolbar);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+    }
+
+    @Override
+    protected void initView(Bundle savedInstanceState) {
+        setSupportActionBar(mBinding.toolbar);
+        mBinding.recycler.setLayoutManager(new LinearLayoutManager(this));
+        mAdapter = new CacheManageAdapter(this);
+        mBinding.recycler.setAdapter(mAdapter);
+        mBinding.tabs.addTab(mBinding.tabs.newTab().setText(R.string.download_tab_completed));
+        mBinding.tabs.addTab(mBinding.tabs.newTab().setText(R.string.download_tab_ongoing));
+        mBinding.tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                showCompleted = tab.getPosition() == 0;
+                refresh();
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
+        mBinding.clearAll.setOnClickListener(v -> confirmClearAll());
+        refresh();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        VodDownload.get().addListener(listener);
+        refresh();
+        handler.removeCallbacks(ticker);
+        handler.postDelayed(ticker, 1000);
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(ticker);
+        VodDownload.get().removeListener(listener);
+        super.onPause();
+    }
+
+    private void refresh() {
+        List<Download> downloads = VodDownload.get().getAllLive();
+        mAdapter.setGroups(VodDownload.group(downloads), showCompleted);
+        mBinding.empty.setVisibility(mAdapter.isEmpty() ? View.VISIBLE : View.GONE);
+        updateSize();
+    }
+
+    private void updateSize() {
+        String used = FileUtil.byteCountToDisplaySize(VodDownload.get().occupiedBytes());
+        String free = FileUtil.byteCountToDisplaySize(availableBytes());
+        mBinding.sizeText.setText(getString(R.string.download_storage, used, free));
+    }
+
+    private long availableBytes() {
+        try {
+            StatFs stat = new StatFs(getFilesDir().getPath());
+            return stat.getAvailableBytes();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void confirmClearAll() {
+        new MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.cache_clear_confirm)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    VodDownload.get().removeAll();
+                    refresh();
+                }).show();
+    }
+
+    @Override
+    public void onManage(VodDownload.Group group) {
+        DownloadManageDialog.create(group).show(this);
+    }
+
+    @Override
+    public void onView(VodDownload.Group group) {
+        CompletedEpisodeDialog.create(group).show(this);
+    }
+
+    @Override
+    public void onWatch(VodDownload.Group group) {
+        if (group.vodId.isEmpty()) {
+            com.fongmi.android.tv.utils.Notify.show(getString(R.string.download_no_source));
+            return;
+        }
+        VideoActivity.start(this, group.siteKey, group.vodId, group.title, group.pic);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == android.R.id.home) finish();
+        return super.onOptionsItemSelected(item);
+    }
+}

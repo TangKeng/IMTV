@@ -110,6 +110,8 @@ public class Result implements Parcelable {
     private Integer jx;
     @SerializedName("drm")
     private Drm drm;
+    /** 仅内存标记：本次播放走本地下载缓存，不参与 Gson 序列化与 Parcel。 */
+    private transient boolean offline;
     public Result() {
     }
 
@@ -322,6 +324,14 @@ public class Result implements Parcelable {
 
     public void setFormat(String format) {
         this.format = format;
+    }
+
+    public boolean isOffline() {
+        return offline;
+    }
+
+    public void setOffline(boolean offline) {
+        this.offline = offline;
     }
 
     public String getClick() {

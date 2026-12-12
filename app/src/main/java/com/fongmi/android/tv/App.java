@@ -17,6 +17,7 @@ import androidx.annotation.Nullable;
 import androidx.core.os.HandlerCompat;
 
 import com.fongmi.android.tv.receiver.RuntimeReceiver;
+import com.fongmi.android.tv.setting.LanguageSetting;
 import com.fongmi.android.tv.ui.dialog.SpiderDialog;
 import com.fongmi.android.tv.utils.ColdTrace;
 import com.fongmi.android.tv.utils.Disclaimer;
@@ -83,8 +84,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     @Override
     protected void attachBaseContext(Context base) {
-        super.attachBaseContext(base);
-        Runtime.set(base);
+        Context wrapped = LanguageSetting.wrap(base);
+        super.attachBaseContext(wrapped);
+        Runtime.set(wrapped);
         Runtime.setActivity(App::activity);
         Runtime.setToast(text -> App.post(() -> {
             if (!NoticePolicy.shouldBlockStationMessage(text)) Notify.show(text);

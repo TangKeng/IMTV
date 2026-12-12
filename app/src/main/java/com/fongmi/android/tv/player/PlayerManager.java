@@ -210,6 +210,21 @@ public class PlayerManager implements ParseCallback {
         return spec != null ? spec.getUrl() : null;
     }
 
+    /** auth 变形后的真实播放 uri，与本地下载缓存的 cacheKey 完全一致。 */
+    public String getPlayUri() {
+        return spec == null ? null : spec.getUri().toString();
+    }
+
+    /** 当前播放是否来自本地下载缓存（离线回放）。 */
+    public boolean isOffline() {
+        return spec != null && spec.isOffline();
+    }
+
+    /** 播放解析出的容器 mimeType，投屏本地转发用来判定 playlist 类型。 */
+    public String getFormat() {
+        return spec == null ? null : spec.getFormat();
+    }
+
     public String getKey() {
         return spec != null ? spec.getKey() : null;
     }

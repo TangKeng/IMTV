@@ -22,6 +22,7 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.SiteListener;
+import com.fongmi.android.tv.setting.LanguageSetting;
 import com.fongmi.android.tv.setting.NoticeSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
@@ -40,6 +41,7 @@ import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.bean.Doh;
 import com.github.catvod.net.OkHttp;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -54,6 +56,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
     private Clock mClock;
     private Result mResult;
     private String[] size;
+    private String[] languages;
     /** 焦点切页是否已解除锁定：仅真实用户操作后才允许，避免启动 / 恢复时误触发。 */
     private boolean mNavSwitchArmed;
 
@@ -167,6 +170,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.dohText.setText(getDohList()[getDohIndex()]);
         mBinding.incognitoText.setText(Setting.getSwitch(Setting.isIncognito()));
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize()]);
+        mBinding.languageText.setText((languages = ResUtil.getStringArray(R.array.select_language))[LanguageSetting.getIndex()]);
         setTmdbText();
         setNoticeText();
     }
@@ -196,6 +200,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         if (mBinding != null) {
             setTmdbText();
             setNoticeText();
+            mBinding.languageText.setText((languages = ResUtil.getStringArray(R.array.select_language))[LanguageSetting.getIndex()]);
         }
     }
 
@@ -219,6 +224,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.vod.setOnClickListener(this::onVod);
         mBinding.doh.setOnClickListener(this::setDoh);
         mBinding.size.setOnClickListener(this::setSize);
+        mBinding.language.setOnClickListener(this::setLanguage);
         mBinding.cache.setOnClickListener(this::onCache);
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.player.setOnClickListener(this::onPlayer);
@@ -317,6 +323,20 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.sizeText.setText(size[index]);
         PlayerSetting.putSize(index);
         RefreshEvent.size();
+    }
+
+    private void setLanguage(View view) {
+        if (languages == null) languages = ResUtil.getStringArray(R.array.select_language);
+        int checked = LanguageSetting.getIndex();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.setting_language)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setSingleChoiceItems(languages, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which == checked) return;
+                    LanguageSetting.put(which);
+                    LanguageSetting.restart(this);
+                }).show();
     }
 
     private void setDoh(View view) {

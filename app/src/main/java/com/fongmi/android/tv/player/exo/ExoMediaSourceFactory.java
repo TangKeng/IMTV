@@ -1,11 +1,15 @@
 package com.fongmi.android.tv.player.exo;
 
+import android.net.Uri;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.database.StandaloneDatabaseProvider;
+import androidx.media3.datasource.BaseDataSource;
 import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.cache.Cache;
@@ -33,6 +37,7 @@ import com.github.catvod.utils.Path;
 import com.github.catvod.utils.UriUtil;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -45,6 +50,9 @@ import java.util.Map;
  * 取而代之：标准 {@link DefaultMediaSourceFactory}，字幕解析交回 media3 默认实现。
  */
 public class ExoMediaSourceFactory implements MediaSource.Factory {
+
+    /** MediaItem.requestMetadata.extras 里的离线回放标记，由 PlaySpec 写入。 */
+    public static final String EXTRA_OFFLINE = "offline_cache_only";
 
     private static final int CACHE_SPACE_PERCENT = 80;
 
@@ -96,6 +104,40 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
     public static DataSource.Factory createDataSourceFactory(Map<String, String> headers, Auth.Context auth) {
         Cache sharedCache = getCache();
         return new CacheDataSource.Factory().setCache(sharedCache).setUpstreamDataSourceFactory(createUpstreamDataSourceFactory(headers, auth)).setCacheWriteDataSinkFactory(null).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+    }
+
+    /**
+     * 离线回放专用数据源：只允许读 {@link #getCache()}，上游用立即抛错的 DataSource 代替。
+     *
+     * <p>普通播放源带 {@link CacheDataSource#FLAG_IGNORE_CACHE_ON_ERROR}，缓存未命中时会去请求网络；
+     * 断网后该请求会反复重试，表现为「一直加载」。离线模式直接禁止联网，缺片时立刻抛错，
+     * 既能命中已缓存分片，也能明确告诉用户哪些内容没下载完整。
+     */
+    public static DataSource.Factory createOfflineDataSourceFactory() {
+        return new CacheDataSource.Factory()
+                .setCache(getCache())
+                .setCacheWriteDataSinkFactory(null)
+                .setUpstreamDataSourceFactory(() -> new BaseDataSource(false) {
+                    @Override
+                    public long open(DataSpec dataSpec) throws IOException {
+                        throw new IOException("离线内容未缓存：" + dataSpec.uri);
+                    }
+
+                    @Override
+                    public int read(byte[] buffer, int offset, int length) {
+                        return C.RESULT_END_OF_INPUT;
+                    }
+
+                    @Override
+                    public Uri getUri() {
+                        return null;
+                    }
+
+                    @Override
+                    public void close() {
+                    }
+                })
+                .setFlags(0);
     }
 
     public static synchronized Cache getCache() {
@@ -155,7 +197,10 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
         // 之前只在构造里配了一个字段，而这里每次新建实例，导致 ASS 实际交给了 media3 的 SsaDecoder
         // —— 565 条带 \k/\clip/\t 的特效行全部转成 Cue，解析一失败整个 MediaSource 就废，视频也跟着加载不出来。
         if (ass != null) extractorsFactory = ass.wrapExtractors(extractorsFactory);
-        DataSource.Factory dataSourceFactory = createDataSourceFactory(ExoUtil.extractHeaders(mediaItem), ExoUtil.extractAuth(mediaItem));
+        boolean offline = mediaItem.requestMetadata.extras != null && mediaItem.requestMetadata.extras.getBoolean(EXTRA_OFFLINE, false);
+        DataSource.Factory dataSourceFactory = offline
+                ? createOfflineDataSourceFactory()
+                : createDataSourceFactory(ExoUtil.extractHeaders(mediaItem), ExoUtil.extractAuth(mediaItem));
         DefaultMediaSourceFactory factory = new DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory);
         if (ass != null) factory.setSubtitleParserFactory(ass.parserFactory());
         return factory;

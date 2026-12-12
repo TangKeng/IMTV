@@ -22,9 +22,11 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigListener;
 import com.fongmi.android.tv.impl.SiteListener;
+import com.fongmi.android.tv.setting.LanguageSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
+import com.fongmi.android.tv.ui.activity.CacheManageActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DeviceConnectDialog;
@@ -51,6 +53,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
 
     private FragmentSettingBinding mBinding;
     private String[] size;
+    private String[] languages;
 
     public static SettingFragment newInstance() {
         return new SettingFragment();
@@ -95,6 +98,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.dohText.setText(getDohList()[getDohIndex()]);
         mBinding.incognitoText.setText(Setting.getSwitch(Setting.isIncognito()));
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize(2)]);
+        mBinding.languageText.setText((languages = ResUtil.getStringArray(R.array.select_language))[LanguageSetting.getIndex()]);
     }
 
     private void setCacheText() {
@@ -112,6 +116,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.doh.setOnClickListener(this::setDoh);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.cache.setOnClickListener(this::onCache);
+        mBinding.cacheManage.setOnClickListener(this::onCacheManage);
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.player.setOnClickListener(this::onPlayer);
         // 模块管理入口已按产品要求隐藏（布局中 visibility="gone"），模块面板代码保留
@@ -123,6 +128,7 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         mBinding.incognito.setOnClickListener(this::setIncognito);
         mBinding.vodHistory.setOnClickListener(this::onVodHistory);
         mBinding.themeColor.setOnClickListener(this::onThemeColor);
+        mBinding.language.setOnClickListener(this::setLanguage);
         mBinding.settingToolbar.setOnMenuItemClickListener(this::onMenuItemClick);
     }
 
@@ -225,6 +231,15 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
         }).show();
     }
 
+    private void setLanguage(View view) {
+        new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.setting_language).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(languages, LanguageSetting.getIndex(), (dialog, which) -> {
+            dialog.dismiss();
+            if (which == LanguageSetting.getIndex()) return;
+            LanguageSetting.put(which);
+            LanguageSetting.restart(requireActivity());
+        }).show();
+    }
+
     private void setDoh(View view) {
         new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.setting_doh).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(getDohList(), getDohIndex(), (dialog, which) -> {
             setDoh(VodConfig.get().getDoh().get(which));
@@ -239,12 +254,19 @@ public class SettingFragment extends BaseFragment implements ConfigListener, Sit
     }
 
     private void onCache(View view) {
-        FileUtil.clearCache(new Callback() {
-            @Override
-            public void success() {
-                setCacheText();
-            }
-        });
+        new MaterialAlertDialogBuilder(requireActivity())
+                .setMessage(R.string.setting_cache_clear_confirm)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> FileUtil.clearCache(new Callback() {
+                    @Override
+                    public void success() {
+                        setCacheText();
+                    }
+                })).show();
+    }
+
+    private void onCacheManage(View view) {
+        CacheManageActivity.start(requireActivity());
     }
 
     private void onBackup(View view) {

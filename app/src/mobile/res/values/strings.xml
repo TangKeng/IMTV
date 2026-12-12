@@ -78,4 +78,67 @@
     <string name="play_fullscreen">Fullscreen</string>
     <string name="play_fullscreen_exit">Exit fullscreen</string>
 
+    <!-- Offline download -->
+    <string name="cache_episode_title">Download episodes</string>
+    <string name="cache_select_all">Select all</string>
+    <string name="cache_add_selected">Cache selected</string>
+    <string name="cache_action">Cache</string>
+    <string name="cache_adding">Queuing %1$d episodes…</string>
+    <string name="cache_added">Queued %1$d episodes</string>
+    <string name="cache_failed">Failed to cache: %1$s</string>
+    <string name="cache_manage">Download manager</string>
+    <string name="cache_empty">No downloaded episodes</string>
+    <string name="cache_state_queued">Queued</string>
+    <string name="cache_state_downloading">Downloading %1$d%%</string>
+    <string name="cache_state_completed">Completed</string>
+    <string name="cache_state_failed">Failed</string>
+    <string name="cache_state_paused">Paused</string>
+    <string name="cache_remove">Remove</string>
+    <string name="cache_clear_all">Clear all</string>
+    <string name="cache_clear_confirm">Remove all cached episodes? This cannot be undone.</string>
+    <string name="cache_remove_confirm">Remove this cached episode?</string>
+    <string name="cache_play">Play offline</string>
+    <string name="cache_size">Cached: %1$s</string>
+    <string name="cache_group_summary">%1$d/%2$d episodes · %3$s</string>
+    <string name="cache_pause">Pause</string>
+    <string name="cache_resume">Resume</string>
+    <string name="cache_retry">Retry</string>
+    <string name="cache_pause_all">Pause all</string>
+    <string name="cache_resume_all">Resume all</string>
+    <string name="cache_state_downloading_plain">Downloading</string>
+    <string name="cache_start">Start</string>
+    <string name="cache_delete_selected_confirm">Delete %1$d selected cached episodes? This cannot be undone.</string>
+
+    <!-- Downloads -->
+    <string name="download_local">Download to local</string>
+    <string name="download_mine">My downloads</string>
+    <string name="download_selected">Download (%1$d selected)</string>
+    <string name="download_go_watch">Watch</string>
+    <string name="download_edit">Edit</string>
+    <string name="download_manage">Manage</string>
+    <string name="download_done">Done</string>
+    <string name="download_continue">Continue download</string>
+    <string name="download_tab_completed">Downloaded</string>
+    <string name="download_tab_ongoing">Downloading</string>
+    <string name="download_episodes_total">%1$d episodes</string>
+    <string name="download_episodes_done">%1$d downloaded</string>
+    <string name="download_all_done">All downloaded</string>
+    <string name="download_storage">%1$s used / %2$s free</string>
+    <string name="download_delete_selected">Delete selected</string>
+    <string name="download_delete_confirm">Delete %1$d selected episodes? This cannot be undone.</string>
+    <string name="download_continue_hint">Load the full episode list from the source to continue downloading</string>
+    <string name="download_parse_fail">Failed to load episodes: %1$s</string>
+    <string name="download_no_source">Source data unavailable for this item</string>
+    <string name="download_pause">Pause</string>
+    <string name="download_resume">Start</string>
+    <string name="download_delete">Delete</string>
+    <string name="download_delete_one_confirm">Delete \"%1$s\"? This cannot be undone.</string>
+    <string name="download_state_queued">Queued</string>
+    <string name="download_state_paused">Paused</string>
+    <string name="download_state_failed">Failed - tap start to retry</string>
+    <string name="download_view">View downloaded</string>
+    <string name="download_episodes_progress">%1$d/%2$d downloaded</string>
+    <string name="setting_cache_clear_confirm">Clear app cache? Temporary files will be removed.</string>
+    <string name="episode_range">%1$d-%2$d</string>
+
 </resources>

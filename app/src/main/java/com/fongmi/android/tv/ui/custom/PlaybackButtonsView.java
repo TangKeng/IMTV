@@ -31,6 +31,8 @@ public final class PlaybackButtonsView extends LinearLayout implements SharedPre
     private PlayerManager boundPlayer;
     /** 浮层内使用：左右键只在本排按钮内走位，首尾封口，不把焦点带回控制条。 */
     private boolean trapHorizontal;
+    /** 本地缓存回放时由播放页置位：强制隐藏「指令」按钮，不被播放器状态观察者改回。 */
+    private boolean hiddenByPolicy;
 
     public PlaybackButtonsView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -152,7 +154,7 @@ public final class PlaybackButtonsView extends LinearLayout implements SharedPre
     }
 
     private void updateVisibility(PlayerManager manager) {
-        boolean visible = manager != null;
+        boolean visible = manager != null && !hiddenByPolicy;
         boolean restoreFocus = !visible && hasFocus();
         if (boundPlayer != manager) {
             boundPlayer = manager;
@@ -164,6 +166,14 @@ public final class PlaybackButtonsView extends LinearLayout implements SharedPre
             View target = getRootView().findViewById(getNextFocusLeftId());
             if (target != null && target.isShown()) target.requestFocus();
         }
+    }
+
+    /** 本地缓存回放时隐藏整排指令按钮；设置后立即生效且后续状态变化不会改回。 */
+    public void setHiddenByPolicy(boolean hidden) {
+        if (hiddenByPolicy == hidden) return;
+        hiddenByPolicy = hidden;
+        setVisibility(hidden ? GONE : (boundPlayer != null ? VISIBLE : GONE));
+        updateFocusNeighbors();
     }
 
     private void manage(String id) {

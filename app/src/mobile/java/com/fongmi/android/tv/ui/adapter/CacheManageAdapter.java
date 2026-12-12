@@ -1,0 +1,107 @@
+package com.fongmi.android.tv.ui.adapter;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.databinding.AdapterCacheGroupBinding;
+import com.fongmi.android.tv.download.VodDownload;
+import com.fongmi.android.tv.utils.FileUtil;
+import com.fongmi.android.tv.utils.ImgUtil;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 下载管理列表：以「站点源 + 剧名」为下载项，展示海报、已下载集数与容量。 */
+public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.Holder> {
+
+    public interface Listener {
+        /** 下载中页：打开完整管理弹窗（含未完成项与继续下载）。 */
+        void onManage(VodDownload.Group group);
+
+        /** 已下载页：打开仅已完成项的查看弹窗。 */
+        void onView(VodDownload.Group group);
+
+        void onWatch(VodDownload.Group group);
+    }
+
+    private final Listener listener;
+    private final List<VodDownload.Group> items = new ArrayList<>();
+    private boolean showCompleted = true;
+
+    public CacheManageAdapter(Listener listener) {
+        this.listener = listener;
+    }
+
+    /** 按标签页筛选：已下载 / 下载中。 */
+    public void setGroups(List<VodDownload.Group> groups, boolean showCompleted) {
+        this.showCompleted = showCompleted;
+        items.clear();
+        for (VodDownload.Group group : groups) {
+            boolean include = showCompleted ? group.doneCount() > 0 : group.ongoingCount() > 0;
+            if (include) items.add(group);
+        }
+        notifyDataSetChanged();
+    }
+
+    public boolean isEmpty() {
+        return items.isEmpty();
+    }
+
+    @NonNull
+    @Override
+    public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        return new Holder(AdapterCacheGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull Holder holder, int position) {
+        holder.bind(items.get(position), showCompleted);
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    class Holder extends RecyclerView.ViewHolder {
+        private final AdapterCacheGroupBinding binding;
+
+        Holder(AdapterCacheGroupBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
+        }
+
+        void bind(VodDownload.Group group, boolean completedTab) {
+            String name = group.title.isEmpty() ? App.get().getString(R.string.download_episodes_total, group.episodeTotal()) : group.title;
+            binding.name.setText(name);
+            binding.summary.setText(summary(group, completedTab));
+            ImgUtil.load(name, group.pic, binding.image);
+            // 已下载页用「查看」icon 只看完成项；下载中页保留「管理」文字按钮。
+            binding.manage.setVisibility(completedTab ? View.GONE : View.VISIBLE);
+            binding.view.setVisibility(completedTab ? View.VISIBLE : View.GONE);
+            binding.image.setOnClickListener(v -> listener.onWatch(group));
+            binding.manage.setOnClickListener(v -> listener.onManage(group));
+            binding.view.setOnClickListener(v -> listener.onView(group));
+            binding.getRoot().setOnClickListener(v -> {
+                if (completedTab) listener.onView(group);
+                else listener.onManage(group);
+            });
+        }
+
+        private String summary(VodDownload.Group group, boolean completedTab) {
+            String size = FileUtil.byteCountToDisplaySize(group.bytes());
+            if (!completedTab) {
+                // 下载中页：已下载 X / 总下载数量（已下载 + 下载中）。
+                return App.get().getString(R.string.download_episodes_progress, group.doneCount(), group.doneCount() + group.ongoingCount());
+            }
+            if (group.allDone()) return App.get().getString(R.string.download_all_done) + " · " + size;
+            return App.get().getString(R.string.download_episodes_done, group.doneCount()) + " · " + size;
+        }
+    }
+}

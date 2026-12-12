@@ -6,6 +6,7 @@ import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -98,6 +99,7 @@ import com.fongmi.android.tv.ui.dialog.DecoderSettingDialog;
 import com.fongmi.android.tv.ui.dialog.EditionDialog;
 import com.fongmi.android.tv.ui.dialog.EpisodeGridDialog;
 import com.fongmi.android.tv.ui.dialog.EpisodeListDialog;
+import com.fongmi.android.tv.ui.dialog.CacheEpisodeDialog;
 import com.fongmi.android.tv.ui.dialog.InfoDialog;
 import com.fongmi.android.tv.ui.dialog.ParseDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerEngineDialog;
@@ -120,6 +122,7 @@ import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, ControlDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener {
@@ -144,6 +147,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private Runnable mR4;
     private History mHistory;
     private boolean fullscreen;
+    private boolean portraitPlayer;
+    /** 竖屏沉浸播放下是否已切换到横屏全屏（沉浸态本身仍保持 fullscreen=true 以显示控制栏）。 */
+    private boolean portraitLandscape;
     private boolean webFullscreen;
     private boolean externalPlaybackCompleted;
     private boolean useParse;
@@ -212,6 +218,22 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         Intent intent = createIntent(activity, key, item.getId(), item.getName(), item.getPic());
         intent.putExtra("playId", item.getPlayId());
         return intent;
+    }
+
+    /**
+     * 竖屏沉浸播放：点击已下载项后不进入带详情的播放页，而是让播放器铺满整个竖屏，
+     * 用下载任务保存的真实 uri + headers + format 直接对本地缓存播放（uri 与写入
+     * SimpleCache 的 cacheKey 完全一致，无需站点详情/解析），通过 portrait_player
+     * 标记隐藏详情布局并锁定竖屏方向。format 必须是标准 HLS/DASH MIME，否则会把
+     * m3u8/mpd playlist 当成 progressive 文件读取，分片缓存永远命不中而一直加载。
+     */
+    public static void startOfflinePortrait(Activity activity, String uri, String name, String pic, Map<String, String> headers, String format) {
+        Intent intent = createIntent(activity, SiteApi.PUSH, uri, name, pic);
+        ExternalPlayback.putHeaders(intent, headers);
+        intent.putExtra("offline", true);
+        intent.putExtra("offline_format", format);
+        intent.putExtra("portrait_player", true);
+        activity.startActivity(intent);
     }
 
     private static Intent createIntent(Activity activity, String key, String id, String name, String pic) {
@@ -337,6 +359,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         renderFallbackName(getName());
         updateNavigationKey();
         checkControl();
+        if (isPortraitPlayer()) setupPortraitPlayer();
         setOrient();
         checkId();
     }
@@ -364,7 +387,34 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         showProgress();
         setAnimator();
         renderFallbackName(getName());
+        if (isLocalPlayback()) mBinding.control.action.commands.setHiddenByPolicy(true);
+        if (isPortraitPlayer()) setupPortraitPlayer();
         checkId();
+    }
+
+    private boolean isPortraitPlayer() {
+        return getIntent().getBooleanExtra("portrait_player", false);
+    }
+
+    /**
+     * 竖屏沉浸播放：点击下载管理中已完成的剧集时进入。
+     * 隐藏剧集详情区域，让播放器铺满整屏并锁定竖屏；复用全屏状态以继承已有的
+     * 高度/方向保护逻辑，但屏蔽方向切换与「退出全屏」，返回键直接结束页面。
+     */
+    private void setupPortraitPlayer() {
+        if (portraitPlayer) return;
+        portraitPlayer = true;
+        mBinding.swipeLayout.setVisibility(View.GONE);
+        mBinding.statusBar.setVisibility(View.GONE);
+        setVideoView(true);
+        setFullscreen(true);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        mBinding.control.heading.setVisibility(View.VISIBLE);
+        // 沉浸播放也支持全屏：全屏按钮保留，用于切换正常横屏全屏与竖屏沉浸。
+        mBinding.control.fullscreen.setVisibility(View.VISIBLE);
+        mBinding.control.right.rotate.setVisibility(View.GONE);
+        mInput.resetScale();
+        showControl();
     }
 
     @Override
@@ -372,6 +422,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     protected void initEvent() {
         mBinding.name.setOnClickListener(view -> onName());
         mBinding.more.setOnClickListener(view -> onMore());
+        mBinding.episodeCache.setOnClickListener(view -> onCache());
         mBinding.actor.setOnClickListener(view -> onActor());
         mBinding.content.setOnClickListener(view -> onContent());
         mBinding.reverse.setOnClickListener(view -> onReverse());
@@ -410,6 +461,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.action.discMenu.setOnClickListener(this::onDiscMenu);
         mBinding.control.action.discMenu.setOnLongClickListener(this::onDiscMenuLong);
         mBinding.control.action.episodes.setOnClickListener(view -> onEpisodes());
+        mBinding.control.action.cache.setOnClickListener(view -> onCache());
         mBinding.control.action.speed.setOnLongClickListener(view -> onSpeedLong());
         mBinding.control.action.ending.setOnLongClickListener(view -> onEndingReset());
         mBinding.control.action.opening.setOnLongClickListener(view -> onOpeningReset());
@@ -666,6 +718,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void startPlayback(Result result, boolean useParse, long startPositionMs, MediaMetadata metadata) {
         ExternalPlayback.apply(result, getIntent());
+        // 离线回放：恢复下载时保存的容器 mimeType，并确保不触发二次解析（无网时解析必然失败）。
+        // 分片流的缓存命中完全依赖 mimeType 把 URI 识别成 HLS/DASH，否则会当普通 progressive 读取而一直加载。
+        // 老任务没保存 format 时再从 URI 推断；仍无法识别的交给离线只读缓存源快速报错，而不是无网等待。
+        if (getIntent().getBooleanExtra("offline", false)) {
+            String offlineFormat = getIntent().getStringExtra("offline_format");
+            result.setFormat(com.fongmi.android.tv.download.VodDownloadResolver.normalizeFormat(offlineFormat, result.getRealUrl()));
+            result.setOffline(true);
+            useParse = false;
+        }
         startPositionMs = ExternalPlayback.takePosition(getIntent(), startPositionMs);
         if (startWebPlayback(mBinding.video, result)) return;
         startPlayer(getHistoryKey(), result, useParse, getSite().getTimeout(), startPositionMs, metadata);
@@ -673,6 +734,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public boolean preloadPlayback(Result result, long startPositionMs, MediaMetadata metadata, VodPlayRequest request) {
+        if (getIntent().getBooleanExtra("offline", false)) {
+            String offlineFormat = getIntent().getStringExtra("offline_format");
+            result.setFormat(com.fongmi.android.tv.download.VodDownloadResolver.normalizeFormat(offlineFormat, result.getRealUrl()));
+            result.setOffline(true);
+        }
         return !isWebPlayback(result) && player().preload(PlaySpec.from(result, getHistoryKey(), metadata).setEnding(endingDurationMs()), startPositionMs, request);
     }
 
@@ -864,6 +930,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void checkLand() {
+        if (portraitPlayer) return;
         if (isPort() && ResUtil.isLand(this)) enterFullscreen();
     }
 
@@ -943,6 +1010,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.reverse.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
         mBinding.episode.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.more.setVisibility(items.size() < 10 ? View.GONE : View.VISIBLE);
+        mBinding.episodeCache.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         mEpisodeAdapter.addAll(items);
     }
 
@@ -989,7 +1057,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void onBack() {
-        if (isFullscreen()) exitFullscreen();
+        if (portraitPlayer) finish();
+        else if (isFullscreen()) exitFullscreen();
         else finish();
     }
 
@@ -1184,6 +1253,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         EpisodeListDialog.create().episodes(mEpisodeAdapter.getItems()).show(this);
     }
 
+    private void onCache() {
+        if (mVod == null || mEpisodeAdapter.getItems().isEmpty()) return;
+        Flag flag = mVod.getSelectedFlag();
+        String name = getVodName();
+        CacheEpisodeDialog.create(getVodKey(), flag, mVod.isBuiltin(), name, getVodPic(), mEpisodeAdapter.getItems(), getVodId(), mEpisodeAdapter.getItemCount()).show(this);
+        hideControl();
+    }
+
     private void onPlayer() {
         PlayerEngineDialog.show(this);
         hideControl();
@@ -1212,6 +1289,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void enterFullscreen() {
         if (isFullscreen()) return;
+        if (portraitPlayer) return;
         setFullscreen(true);
         if (isLand() && !player().isPortrait()) setTransition();
         setVideoView(true);
@@ -1225,6 +1303,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void exitFullscreen() {
         if (!isFullscreen()) return;
+        if (portraitPlayer) return;
         setFullscreen(false);
         mInput.cancelSeekTaps();
         mSeekFeedback.clear();
@@ -1288,13 +1367,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         updateDiscMenuVisibility();
         mBinding.control.danmaku.setVisibility(isLock() || !player().haveDanmaku() ? View.GONE : View.VISIBLE);
         mBinding.control.setting.setVisibility(mHistory == null || isFullscreen() ? View.GONE : View.VISIBLE);
-        mBinding.control.right.rotate.setVisibility(isFullscreen() && !isLock() ? View.VISIBLE : View.GONE);
+        mBinding.control.right.rotate.setVisibility(isFullscreen() && !isLock() && !portraitPlayer ? View.VISIBLE : View.GONE);
         mBinding.control.keep.setVisibility(mHistory == null || isFullscreen() ? View.GONE : View.VISIBLE);
         mBinding.control.action.getRoot().setVisibility(isFullscreen() ? View.VISIBLE : View.GONE);
         mBinding.control.right.lock.setVisibility(isFullscreen() ? View.VISIBLE : View.GONE);
         mBinding.control.action.parse.setVisibility(isUseParse() ? View.VISIBLE : View.GONE);
         mBinding.control.info.setVisibility(player().isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.control.cast.setVisibility(player().isEmpty() ? View.GONE : View.VISIBLE);
+        applyLocalPlaybackControls();
         mBinding.control.center.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.bottom.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.back.setVisibility(isLock() ? View.GONE : View.VISIBLE);
@@ -1306,6 +1386,25 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private void hideControl() {
         mBinding.control.getRoot().setVisibility(View.GONE);
         App.removeCallbacks(mR1);
+    }
+
+    /**
+     * 本地资源（离线下载 / 本地文件）播放时，隐藏只对在线点播有意义的控制按钮：
+     * 缓存、播放核心、刷新、片头、片尾、指令。这些操作要么依赖站点解析（无网必失败），
+     * 要么会破坏本地缓存命中，因此在本地回放时一律隐藏。
+     */
+    private boolean isLocalPlayback() {
+        return getIntent().getBooleanExtra("offline", false) || SiteApi.LOCAL.equals(getKey());
+    }
+
+    private void applyLocalPlaybackControls() {
+        if (!isLocalPlayback()) return;
+        mBinding.control.action.cache.setVisibility(View.GONE);
+        mBinding.control.action.player.setVisibility(View.GONE);
+        mBinding.control.action.reset.setVisibility(View.GONE);
+        mBinding.control.action.opening.setVisibility(View.GONE);
+        mBinding.control.action.ending.setVisibility(View.GONE);
+        mBinding.control.action.commands.setVisibility(View.GONE);
     }
 
     @Override
@@ -1332,6 +1431,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void setOrient() {
+        if (portraitPlayer) return;
         if (isPort() && isAutoRotate()) setRequestedOrientation(PlaybackOrientation.getPortAutoRotateOrientation());
         if (isLand() && isAutoRotate()) setRequestedOrientation(PlaybackOrientation.getLandAutoRotateOrientation());
     }
@@ -1626,6 +1726,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void checkOrientation(VideoSize size) {
+        if (portraitPlayer) return;
         if (isFullscreen() && !isRotate() && size.height > size.width) {
             setRequestedOrientation(PlaybackOrientation.getPortraitVideoSizeOrientation());
             setRotate(true);
@@ -1636,6 +1737,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void changeHeight(VideoSize size) {
+        if (portraitPlayer) return;
         if (isLand() || isFullscreen() || isInPictureInPictureMode()) return;
         int videoWidth = size.width;
         int videoHeight = size.height;
@@ -1717,8 +1819,27 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void onFullscreenToggle() {
-        if (isFullscreen()) exitFullscreen();
+        if (portraitPlayer) togglePortraitLandscape();
+        else if (isFullscreen()) exitFullscreen();
         else enterFullscreen();
+    }
+
+    /**
+     * 竖屏沉浸播放下的全屏切换：在「竖屏沉浸（锁竖屏、铺满）」与「横屏全屏」之间切换。
+     * 两者都保持 fullscreen=true 以复用得分栏与高度保护；仅切换方向、旋转与芯片视图。
+     * 不退出沉浸模式，返回键依旧直接结束页面。
+     */
+    private void togglePortraitLandscape() {
+        portraitLandscape = !portraitLandscape;
+        if (portraitLandscape) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            setRotate(false);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
+        mBinding.control.right.rotate.setVisibility(View.GONE);
+        mInput.resetScale();
+        showControl();
     }
 
     private void setFullscreen(boolean fullscreen) {
@@ -1916,6 +2037,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (isWebPlaybackActive()) return;
+        if (portraitPlayer) return;
         if (isAutoRotate() && isPort() && newConfig.orientation == Configuration.ORIENTATION_PORTRAIT && !isRotate() && !isLock()) exitFullscreen();
         if (isAutoRotate() && isPort() && newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) enterFullscreen();
         if (isFullscreen()) Util.hideSystemUI(this);
@@ -1949,6 +2071,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     protected void onBackInvoked() {
         if (handleWebViewNavigation()) {
             return;
+        } else if (portraitPlayer) {
+            finish();
         } else if (isVisible(mBinding.control.getRoot())) {
             hideControl();
         } else if (handleDiscMenuBack()) {

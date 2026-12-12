@@ -1,0 +1,423 @@
+package com.fongmi.android.tv.download;
+
+import android.content.Context;
+import android.net.Uri;
+import android.text.TextUtils;
+
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.database.StandaloneDatabaseProvider;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.datasource.cache.CacheDataSource;
+import androidx.media3.datasource.okhttp.OkHttpDataSource;
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex;
+import androidx.media3.exoplayer.offline.DefaultDownloaderFactory;
+import androidx.media3.exoplayer.offline.Download;
+import androidx.media3.exoplayer.offline.DownloadCursor;
+import androidx.media3.exoplayer.offline.DownloadIndex;
+import androidx.media3.exoplayer.offline.DownloadManager;
+import androidx.media3.exoplayer.offline.DownloadRequest;
+import androidx.media3.exoplayer.offline.DownloadService;
+import androidx.media3.exoplayer.scheduler.Requirements;
+
+import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.player.exo.ExoMediaSourceFactory;
+import com.github.catvod.net.OkHttp;
+import com.github.catvod.utils.Auth;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 剧集离线缓存的核心：基于 media3 {@link DownloadManager}。
+ *
+ * <p>与播放共用 {@link ExoMediaSourceFactory#getCache()}，因此下载完成后播放同一 uri 会直接命中
+ * 缓存实现离线播放；cacheKey 采用 media3 默认的 uri 值，下载与播放只要使用相同的 url 即可对齐。
+ *
+ * <p>不接入 {@link DownloadService}：避免前台服务与通知权限，进程内存活期间下载，进程退出后
+ * 状态写入 {@link DownloadIndex}，下次进入管理页可继续（{@link #resume()}）。
+ */
+@UnstableApi
+public final class VodDownload {
+
+    private static volatile VodDownload instance;
+
+    private final DownloadManager manager;
+
+    private VodDownload(Context context) {
+        DefaultDownloadIndex index = new DefaultDownloadIndex(new StandaloneDatabaseProvider(context));
+        manager = new DownloadManager(context, index, new DefaultDownloaderFactory(createCacheFactory()));
+        // 直接构造 DownloadManager 时默认处于暂停状态（正常由 DownloadService 恢复），
+        // 不显式恢复会让所有任务永远停在 STATE_QUEUED。
+        manager.resumeDownloads();
+        // 部分 ROM / VPN 下 ConnectivityManager 无 VALIDATED capability，默认的 NETWORK
+        // 要求会被误判为不满足而持续排队；无网络时交由下载器失败重试，状态更透明。
+        manager.setRequirements(new Requirements(0));
+    }
+
+    public static synchronized VodDownload get() {
+        if (instance == null) instance = new VodDownload(App.get());
+        return instance;
+    }
+
+    /**
+     * 缓存数据源：读缓存走本地文件，写缓存走带请求头的上游（下载任务专用）。
+     */
+    private static CacheDataSource.Factory createCacheFactory() {
+        HttpDataSource.Factory upstream = new OkHttpDataSource.Factory(OkHttp.player(null));
+        DataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(App.get(), upstream);
+        return new CacheDataSource.Factory()
+                .setCache(ExoMediaSourceFactory.getCache())
+                .setUpstreamDataSourceFactory(dataSourceFactory)
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+    }
+
+    /**
+     * 加入一个下载任务。
+     *
+     * @param id          任务 id，须全局唯一（用站点 key + 剧集 url 的摘要）
+     * @param url         解析后的真实可播放地址（未经 auth 变形）
+     * @param headers     播放所需请求头
+     * @param auth        uri 变形上下文，可为 null
+     * @param title       剧名（缓存管理按此分组）
+     * @param episodeName 集名（组内展示）
+     * @param siteKey     站点 key（离线播放用）
+     * @param flag        线路（离线播放用）
+     * @param episodeUrl  爬虫剧集原始 url（离线播放用）
+     * @param format      容器格式（m3u8/mpd 等），让下载器选用分片下载
+     * @param pic         剧照/海报地址（分组展示用）
+     * @param siteName    来源站点名称（分组展示用）
+     */
+    public void add(String id, String url, Map<String, String> headers, Auth.Context auth, String title, String episodeName, String siteKey, String flag, String episodeUrl, String format, String pic, String siteName) {
+        add(id, url, headers, auth, title, episodeName, siteKey, flag, episodeUrl, format, pic, siteName, "", false, 0);
+    }
+
+    /**
+     * 完整签名：额外绑定剧集详情 id、是否内置源与总集数，供下载管理「去观看 / 继续下载」使用。
+     */
+    public void add(String id, String url, Map<String, String> headers, Auth.Context auth, String title, String episodeName, String siteKey, String flag, String episodeUrl, String format, String pic, String siteName, String vodId, boolean builtin, int total) {
+        if (TextUtils.isEmpty(url)) return;
+        String uri = auth == null ? url : auth.getUrl(url, headers == null ? Map.of() : headers);
+        // 统一成标准 MIME，否则 DownloadManager 会把 HLS/DASH 当 progressive，只缓存 playlist。
+        String mime = VodDownloadResolver.normalizeFormat(format, uri);
+        DownloadRequest.Builder builder = new DownloadRequest.Builder(id, Uri.parse(uri));
+        if (!TextUtils.isEmpty(mime)) builder.setMimeType(mime);
+        builder.setData(encodeMeta(title, episodeName, siteKey, flag, episodeUrl, pic, siteName, vodId, builtin, total, mime, headers));
+        manager.addDownload(builder.build());
+    }
+
+    /** 兼容旧调用：不带集名、剧照与来源。 */
+    public void add(String id, String url, Map<String, String> headers, Auth.Context auth, String title, String siteKey, String flag, String episodeUrl, String format) {
+        add(id, url, headers, auth, title, title, siteKey, flag, episodeUrl, format, "", "");
+    }
+
+    /** 兼容旧调用：不带集名。 */
+    public void add(String id, String url, Map<String, String> headers, Auth.Context auth, String title, String siteKey, String flag, String episodeUrl, String format, String pic, String siteName) {
+        add(id, url, headers, auth, title, title, siteKey, flag, episodeUrl, format, pic, siteName);
+    }
+
+    /** 下载任务附带的元数据。 */
+    public static final class Meta {
+        public final String title;
+        public final String episodeName;
+        public final String siteKey;
+        public final String flag;
+        public final String episodeUrl;
+        public final String pic;
+        public final String siteName;
+        /** 剧集详情 id，供「继续下载」从绑定站点源重新解析完整剧集列表。 */
+        public final String vodId;
+        /** 是否内置源。 */
+        public final boolean builtin;
+        /** 添加时的总集数，0 表示未知。 */
+        public final int total;
+        /** 下载解析出的容器 mimeType（HLS/DASH 等），离线回放必须带上才能按分片命中缓存。 */
+        public final String format;
+        public final Map<String, String> headers;
+
+        Meta(String title, String episodeName, String siteKey, String flag, String episodeUrl, String pic, String siteName, String vodId, boolean builtin, int total, String format, Map<String, String> headers) {
+            this.title = title;
+            this.episodeName = episodeName;
+            this.siteKey = siteKey;
+            this.flag = flag;
+            this.episodeUrl = episodeUrl;
+            this.pic = pic;
+            this.siteName = siteName;
+            this.vodId = vodId;
+            this.builtin = builtin;
+            this.total = total;
+            this.format = format;
+            this.headers = headers;
+        }
+    }
+
+    /** 解析 DownloadRequest.data 中的元数据。 */
+    public static Meta meta(byte[] data) {
+        String title = "", episodeName = "", siteKey = "", flag = "", episodeUrl = "", pic = "", siteName = "", vodId = "", format = "";
+        boolean builtin = false;
+        int total = 0;
+        Map<String, String> headers = new HashMap<>();
+        if (data == null || data.length == 0) return new Meta(title, episodeName, siteKey, flag, episodeUrl, pic, siteName, vodId, builtin, total, format, headers);
+        String[] lines = new String(data, java.nio.charset.StandardCharsets.UTF_8).split("\n");
+        for (String line : lines) {
+            int index = line.indexOf('=');
+            if (index < 0) continue;
+            String k = line.substring(0, index);
+            String v = decode(line.substring(index + 1));
+            switch (k) {
+                case "t" -> title = v;
+                case "a" -> episodeName = v;
+                case "k" -> siteKey = v;
+                case "f" -> flag = v;
+                case "e" -> episodeUrl = v;
+                case "p" -> pic = v;
+                case "n" -> siteName = v;
+                case "d" -> vodId = v;
+                case "b" -> builtin = "1".equals(v);
+                case "c" -> {
+                    try {
+                        total = Integer.parseInt(v);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                case "m" -> format = v;
+                default -> headers.put(decode(k), v);
+            }
+        }
+        return new Meta(title, episodeName, siteKey, flag, episodeUrl, pic, siteName, vodId, builtin, total, format, headers);
+    }
+
+    private static byte[] encodeMeta(String title, String episodeName, String siteKey, String flag, String episodeUrl, String pic, String siteName, String vodId, boolean builtin, int total, String format, Map<String, String> headers) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("t=").append(encode(title == null ? "" : title)).append('\n');
+        builder.append("a=").append(encode(episodeName == null ? "" : episodeName)).append('\n');
+        builder.append("k=").append(encode(siteKey == null ? "" : siteKey)).append('\n');
+        builder.append("f=").append(encode(flag == null ? "" : flag)).append('\n');
+        builder.append("e=").append(encode(episodeUrl == null ? "" : episodeUrl)).append('\n');
+        builder.append("p=").append(encode(pic == null ? "" : pic)).append('\n');
+        builder.append("n=").append(encode(siteName == null ? "" : siteName)).append('\n');
+        builder.append("d=").append(encode(vodId == null ? "" : vodId)).append('\n');
+        builder.append("b=").append(encode(builtin ? "1" : "0")).append('\n');
+        builder.append("c=").append(encode(String.valueOf(total))).append('\n');
+        builder.append("m=").append(encode(format == null ? "" : format)).append('\n');
+        if (headers != null) for (Map.Entry<String, String> entry : headers.entrySet()) {
+            builder.append(encode(entry.getKey())).append('=').append(encode(entry.getValue())).append('\n');
+        }
+        return builder.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static String encode(String value) {
+        return java.util.Base64.getEncoder().encodeToString(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static String decode(String value) {
+        try {
+            return new String(java.util.Base64.getDecoder().decode(value), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** 重新加入失败任务：setStopReason(0) 只恢复 STOPPED，FAILED 必须重新 add 才能回到队列。 */
+    public void retry(String id) {
+        Download download = find(id);
+        if (download != null) manager.addDownload(download.request);
+    }
+
+    /** 暂停单个任务（stopReason 非零即暂停）。 */
+    public void pause(String id) {
+        manager.setStopReason(id, 1);
+    }
+
+    /** 恢复单个任务。 */
+    public void resume(String id) {
+        manager.setStopReason(id, 0);
+    }
+
+    /** 暂停全部任务。 */
+    public void pauseAll() {
+        manager.pauseDownloads();
+    }
+
+    /** 恢复全部被暂停的任务。 */
+    public void resumeAll() {
+        manager.resumeDownloads();
+    }
+
+    /** 删除单个任务及其缓存内容。 */
+    public void remove(String id) {
+        manager.removeDownload(id);
+    }
+
+    /** 删除全部任务及缓存内容（不可逆，调用方需二次确认）。 */
+    public void removeAll() {
+        manager.removeAllDownloads();
+    }
+
+    /** 查询全部任务（含已完成），按添加时间倒序。 */
+    public List<Download> getAll() {
+        List<Download> result = new ArrayList<>();
+        try (DownloadCursor cursor = manager.getDownloadIndex().getDownloads()) {
+            while (cursor.moveToNext()) result.add(cursor.getDownload());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        result.sort((a, b) -> Long.compare(b.startTimeMs, a.startTimeMs));
+        return result;
+    }
+
+    /** 按 id 查询任务，不存在返回 null。 */
+    public Download find(String id) {
+        try {
+            return manager.getDownloadIndex().getDownload(id);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * 查询内存中的实时任务（含下载进度）。DownloadIndex 仅在状态变化时落库，
+     * 直接 find() 读到的是旧进度，UI 刷新必须用这个方法。
+     */
+    public Download findLive(String id) {
+        for (Download download : manager.getCurrentDownloads()) {
+            if (download.request.id.equals(id)) return download;
+        }
+        return find(id);
+    }
+
+    /**
+     * 返回全部任务（含已完成），并用内存中的实时对象覆盖同 id 的进度。
+     * 不能只返回 getCurrentDownloads()：它仅含进行中的任务，会把已完成项丢掉，
+     * 导致「已下载」标签页在同时存在下载中任务时看不到已完成剧集。
+     */
+    public List<Download> getAllLive() {
+        List<Download> result = getAll();
+        Map<String, Download> live = new HashMap<>();
+        for (Download download : manager.getCurrentDownloads()) live.put(download.request.id, download);
+        for (int i = 0; i < result.size(); i++) {
+            Download replacement = live.get(result.get(i).request.id);
+            if (replacement != null) result.set(i, replacement);
+        }
+        return result;
+    }
+
+    /** 已完成任务数量。 */
+    public int completedCount() {
+        int count = 0;
+        for (Download item : getAll()) if (item.state == Download.STATE_COMPLETED) count++;
+        return count;
+    }
+
+    /** 缓存总字节数（只统计已完成任务）。 */
+    public long totalBytes() {
+        long bytes = 0;
+        for (Download item : getAll()) if (item.state == Download.STATE_COMPLETED) bytes += item.contentLength;
+        return bytes;
+    }
+
+    /** 注册下载事件监听。 */
+    public void addListener(DownloadManager.Listener listener) {
+        manager.addListener(listener);
+    }
+
+    /** 移除下载事件监听。 */
+    public void removeListener(DownloadManager.Listener listener) {
+        manager.removeListener(listener);
+    }
+
+    /** 由站点 key 与剧集 url 生成稳定且唯一的任务 id。 */
+    public static String idOf(String key, String episodeUrl) {
+        return com.github.catvod.utils.Crypto.md5((key == null ? "" : key) + "|" + (episodeUrl == null ? "" : episodeUrl));
+    }
+
+    /**
+     * 分组 id：站点源 + 剧名。同一个站点源的同一部剧归为同一个下载项。
+     * 每个下载项以「站点源加剧名」作为 ID。
+     */
+    public static String groupIdOf(Meta meta) {
+        String key = meta.siteKey.isEmpty() ? meta.siteName : meta.siteKey;
+        return (key == null ? "" : key) + "|" + (meta.title == null ? "" : meta.title);
+    }
+
+    /** 缓存占用字节数：统计所有已完成任务的实际写入量。 */
+    public long occupiedBytes() {
+        long bytes = 0;
+        for (Download item : getAll()) if (item.state == Download.STATE_COMPLETED) bytes += Math.max(item.contentLength, item.getBytesDownloaded());
+        return bytes;
+    }
+
+    /**
+     * 下载项分组：以「站点源 + 剧名」为 ID，把同剧各集聚合到一起。
+     */
+    public static final class Group {
+        public final String id;
+        public final String title;
+        public final String siteName;
+        public final String pic;
+        public final String siteKey;
+        public final String vodId;
+        public final boolean builtin;
+        public final String flag;
+        public final int total;
+        public final List<Download> items = new ArrayList<>();
+
+        Group(Meta meta) {
+            this.id = groupIdOf(meta);
+            this.title = meta.title;
+            this.siteName = meta.siteName;
+            this.pic = meta.pic;
+            this.siteKey = meta.siteKey;
+            this.vodId = meta.vodId;
+            this.builtin = meta.builtin;
+            this.flag = meta.flag;
+            this.total = meta.total;
+        }
+
+        public int doneCount() {
+            int done = 0;
+            for (Download item : items) if (item.state == Download.STATE_COMPLETED) done++;
+            return done;
+        }
+
+        public int ongoingCount() {
+            int count = 0;
+            for (Download item : items) if (item.state != Download.STATE_COMPLETED) count++;
+            return count;
+        }
+
+        public boolean allDone() {
+            return !items.isEmpty() && doneCount() == items.size();
+        }
+
+        public long bytes() {
+            long bytes = 0;
+            for (Download item : items) if (item.state == Download.STATE_COMPLETED) bytes += Math.max(item.contentLength, item.getBytesDownloaded());
+            return bytes;
+        }
+
+        /** 剧集总数：优先用添加时记录的总集数，其次用已入队集数。 */
+        public int episodeTotal() {
+            return Math.max(total, items.size());
+        }
+    }
+
+    /** 按「站点源 + 剧名」把下载任务聚合成下载项。 */
+    public static List<Group> group(List<Download> downloads) {
+        Map<String, Group> map = new LinkedHashMap<>();
+        for (Download download : downloads) {
+            Meta meta = meta(download.request.data);
+            Group group = map.get(groupIdOf(meta));
+            if (group == null) {
+                group = new Group(meta);
+                map.put(group.id, group);
+            }
+            group.items.add(download);
+        }
+        return new ArrayList<>(map.values());
+    }
+}

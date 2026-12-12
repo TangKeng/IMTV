@@ -78,4 +78,67 @@
     <string name="play_fullscreen">全屏</string>
     <string name="play_fullscreen_exit">退出全屏</string>
 
+    <!-- 离线下载 -->
+    <string name="cache_episode_title">下载剧集</string>
+    <string name="cache_select_all">全选</string>
+    <string name="cache_add_selected">缓存选中</string>
+    <string name="cache_action">缓存</string>
+    <string name="cache_adding">正在加入 %1$d 集…</string>
+    <string name="cache_added">已加入 %1$d 集</string>
+    <string name="cache_failed">缓存失败：%1$s</string>
+    <string name="cache_manage">下载管理</string>
+    <string name="cache_empty">暂无下载剧集</string>
+    <string name="cache_state_queued">排队中</string>
+    <string name="cache_state_downloading">下载中 %1$d%%</string>
+    <string name="cache_state_completed">已完成</string>
+    <string name="cache_state_failed">失败</string>
+    <string name="cache_state_paused">已暂停</string>
+    <string name="cache_remove">删除</string>
+    <string name="cache_clear_all">清空缓存</string>
+    <string name="cache_clear_confirm">确定删除全部缓存剧集？此操作不可撤销。</string>
+    <string name="cache_remove_confirm">确定删除该缓存剧集？</string>
+    <string name="cache_play">离线播放</string>
+    <string name="cache_size">已缓存：%1$s</string>
+    <string name="cache_group_summary">已缓存 %1$d/%2$d 集 · %3$s</string>
+    <string name="cache_pause">暂停</string>
+    <string name="cache_resume">继续</string>
+    <string name="cache_retry">重试</string>
+    <string name="cache_pause_all">全部暂停</string>
+    <string name="cache_resume_all">全部继续</string>
+    <string name="cache_state_downloading_plain">下载中</string>
+    <string name="cache_start">启动</string>
+    <string name="cache_delete_selected_confirm">确定删除选中的 %1$d 个缓存剧集？此操作不可撤销。</string>
+
+    <!-- 下载 -->
+    <string name="download_local">下载到本地</string>
+    <string name="download_mine">我的下载</string>
+    <string name="download_selected">下载（已选 %1$d 集）</string>
+    <string name="download_go_watch">去观看</string>
+    <string name="download_edit">编辑</string>
+    <string name="download_manage">管理</string>
+    <string name="download_done">完成</string>
+    <string name="download_continue">继续下载</string>
+    <string name="download_tab_completed">已下载</string>
+    <string name="download_tab_ongoing">下载中</string>
+    <string name="download_episodes_total">共 %1$d 集</string>
+    <string name="download_episodes_done">已下载 %1$d 集</string>
+    <string name="download_all_done">全部已下载</string>
+    <string name="download_storage">已占用 %1$s/可用空间 %2$s</string>
+    <string name="download_delete_selected">删除选中</string>
+    <string name="download_delete_confirm">确定删除选中的 %1$d 集？此操作不可撤销。</string>
+    <string name="download_continue_hint">从站点源重新获取完整剧集列表以继续下载</string>
+    <string name="download_parse_fail">获取剧集失败：%1$s</string>
+    <string name="download_no_source">该项目缺少站点源信息</string>
+    <string name="download_pause">暂停</string>
+    <string name="download_resume">启动</string>
+    <string name="download_delete">删除</string>
+    <string name="download_delete_one_confirm">确定删除“%1$s”？此操作不可撤销。</string>
+    <string name="download_state_queued">排队中</string>
+    <string name="download_state_paused">已暂停</string>
+    <string name="download_state_failed">下载失败，点击启动重试</string>
+    <string name="download_view">查看</string>
+    <string name="download_episodes_progress">已下载 %1$d/%2$d</string>
+    <string name="setting_cache_clear_confirm">确定清理应用缓存？将删除临时文件。</string>
+    <string name="episode_range">%1$d-%2$d</string>
+
 </resources>

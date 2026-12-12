@@ -62,6 +62,16 @@ public class VodPlaybackController {
         manualEndingTriggered = false;
     }
 
+    /** 当前选中的线路，供离线缓存等播放页外的功能复用；无线路时返回 null。 */
+    public Flag getSelectedFlag() {
+        return state.hasFlags() ? state.getFlag() : null;
+    }
+
+    /** 是否使用内置源，供离线缓存解析时保持与播放一致。 */
+    public boolean isBuiltin() {
+        return state.isBuiltin();
+    }
+
     public void checkId() {
         String id = resolveVodId();
         if (id.isEmpty() || id.startsWith(SEARCH_PREFIX)) detailEmpty(false);

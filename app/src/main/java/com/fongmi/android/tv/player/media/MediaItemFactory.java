@@ -14,6 +14,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.bean.Drm;
 import com.fongmi.android.tv.bean.Sub;
+import com.fongmi.android.tv.player.exo.ExoMediaSourceFactory;
 import com.fongmi.android.tv.player.track.LangUtil;
 import com.fongmi.android.tv.player.track.TrackUtil;
 import com.fongmi.android.tv.setting.Setting;
@@ -65,7 +66,9 @@ public final class MediaItemFactory {
     }
 
     private static MediaItem.RequestMetadata buildRequestMetadata(PlaySpec spec) {
-        return new MediaItem.RequestMetadata.Builder().setMediaUri(spec.getUri()).setExtras(toBundle(spec.getHeaders())).build();
+        Bundle extras = toBundle(spec.getHeaders());
+        if (spec.isOffline()) extras.putBoolean(ExoMediaSourceFactory.EXTRA_OFFLINE, true);
+        return new MediaItem.RequestMetadata.Builder().setMediaUri(spec.getUri()).setExtras(extras).build();
     }
 
     private static Bundle toBundle(Map<String, String> headers) {

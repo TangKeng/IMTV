@@ -115,6 +115,15 @@ public final class ExternalPlayback {
         else activity.startActivity(player);
     }
 
+    /** 将请求头打包进播放意图；startPlayback 时由 apply() 还原到 Result。 */
+    public static void putHeaders(Intent intent, Map<String, String> headers) {
+        Bundle bundle = new Bundle();
+        if (headers != null) for (Map.Entry<String, String> entry : headers.entrySet()) {
+            if (!TextUtils.isEmpty(entry.getKey()) && entry.getValue() != null) bundle.putString(entry.getKey(), entry.getValue());
+        }
+        intent.putExtra(HEADERS, bundle);
+    }
+
     public static Uri getSourceUri(Intent source) {
         if (Intent.ACTION_VIEW.equals(source.getAction()) && source.getData() != null) return source.getData();
         Object stream = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? source.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : source.getParcelableExtra(Intent.EXTRA_STREAM);

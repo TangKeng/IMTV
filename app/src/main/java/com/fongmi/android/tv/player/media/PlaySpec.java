@@ -34,6 +34,7 @@ public class PlaySpec {
     private Drm drm;
     private Auth.Context auth;
     private long endingMs;
+    private boolean offline;
     private int isoEditionIndex = C.INDEX_UNSET;
 
     private PlaySpec(String key, String url, Map<String, String> headers, String format, Drm drm, List<Sub> subs, List<Danmaku> danmakus, MediaMetadata metadata) {
@@ -61,6 +62,7 @@ public class PlaySpec {
     public static PlaySpec from(Result result, String key, MediaMetadata metadata) {
         PlaySpec spec = new PlaySpec(key, result.getRealUrl(), result.getHeader(), result.getFormat(), result.getDrm(), result.getSubs(), result.getDanmaku(), metadata);
         spec.auth = result.getAuth();
+        spec.offline = result.isOffline();
         return spec;
     }
 
@@ -137,6 +139,11 @@ public class PlaySpec {
 
     public void setFormat(String format) {
         this.format = format;
+    }
+
+    /** 是否只从本地下载缓存读取（无网离线回放）。 */
+    public boolean isOffline() {
+        return offline;
     }
 
     public Drm getDrm() {

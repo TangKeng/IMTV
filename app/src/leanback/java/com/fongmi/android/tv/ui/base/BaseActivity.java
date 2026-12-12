@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.base;
 
+import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
+import com.fongmi.android.tv.setting.LanguageSetting;
 import com.fongmi.android.tv.ui.custom.PosterFrameBreath;
 import com.fongmi.android.tv.utils.Util;
 
@@ -24,6 +26,11 @@ import me.jessyan.autosize.AutoSizeCompat;
 public abstract class BaseActivity extends AppCompatActivity {
 
     protected abstract ViewBinding getBinding();
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LanguageSetting.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

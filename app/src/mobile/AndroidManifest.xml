@@ -191,6 +191,9 @@
             android:name=".ui.activity.KeepActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout" />
 
+        <activity
+            android:name=".ui.activity.CacheManageActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout" />
 
         <activity
             android:name=".ui.activity.ScanActivity"
