@@ -72,23 +72,24 @@ public class VodGroupAdapter extends RecyclerView.Adapter<VodGroupAdapter.Holder
         void bind(VodGroup group) {
             binding.name.setText(group.getDesc());
             binding.url.setText(group.getUrl());
-            binding.detail.setText(detail(group));
+            binding.homeTag.setText(App.get().getString(R.string.vod_group_home_tag, homeOf(group)));
+            binding.parseTag.setText(App.get().getString(R.string.vod_group_parse_tag, parseOf(group)));
             boolean current = !group.getUrl().isEmpty() && group.getUrl().equals(currentUrl);
             binding.current.setVisibility(current ? View.VISIBLE : View.GONE);
+            // 左侧竖条：使用中的显示主题朱砂色，其余显示中性灰
+            binding.getRoot().setBackgroundResource(current ? R.drawable.shape_current_card : R.drawable.shape_group_card);
             binding.edit.setOnClickListener(v -> listener.onEdit(group));
             binding.delete.setOnClickListener(v -> listener.onDelete(group));
             // 点整行直接应用切换，编辑/删除按钮不触发（子 View 的点击不会向下传递）。
             binding.getRoot().setOnClickListener(v -> listener.onApply(group));
         }
 
-        private String detail(VodGroup group) {
-            String home = group.getHome().isEmpty()
-                    ? App.get().getString(R.string.vod_group_default)
-                    : group.getHome();
-            String parse = group.getParse().isEmpty()
-                    ? App.get().getString(R.string.vod_group_default)
-                    : group.getParse();
-            return App.get().getString(R.string.vod_group_detail, home, parse);
+        private String homeOf(VodGroup group) {
+            return group.getHome().isEmpty() ? App.get().getString(R.string.vod_group_default) : group.getHome();
+        }
+
+        private String parseOf(VodGroup group) {
+            return group.getParse().isEmpty() ? App.get().getString(R.string.vod_group_default) : group.getParse();
         }
     }
 }

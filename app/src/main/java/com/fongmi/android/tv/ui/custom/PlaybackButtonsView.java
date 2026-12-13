@@ -77,6 +77,11 @@ public final class PlaybackButtonsView extends LinearLayout implements SharedPre
         Object focusedId = focused == null ? null : focused.getTag();
         removeAllViews();
         TextView manage = addButton(getContext().getString(R.string.exo_command_buttons));
+        // mobile 控制栏：管理入口使用图标，用户自定义脚本仍以名称呈现
+        if (getContext().getResources().getBoolean(R.bool.control_commands_icon)) {
+            manage.setCompoundDrawablesWithIntrinsicBounds(0, R.drawable.ic_control_panel, 0, 0);
+            manage.setText("");
+        }
         manage.setOnClickListener(view -> manage(null));
         addScriptButtons(manage, true);
         updateFocusNeighbors();

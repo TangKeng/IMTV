@@ -95,12 +95,24 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
         return e.getPointerCount() > 1;
     }
 
+    /**
+     * 边缘判定必须基于接收触摸的视图自身尺寸与本地坐标，不能混用屏幕绝对坐标与
+     * ResUtil.getScreenWidth()（后者按方向猜长/短边，全屏旋转后与实际视频宽度不符，
+     * 会把整个右半屏误判为边缘而吞掉滑动）。
+     */
     private boolean isEdgeTouch(MotionEvent e) {
-        return ResUtil.isEdge(activity, e, ResUtil.dp2px(24));
+        int width = videoView.getWidth();
+        int height = videoView.getHeight();
+        if (width <= 0 || height <= 0) return false;
+        int edge = ResUtil.dp2px(24);
+        return e.getX() < edge || e.getX() > width - edge || e.getY() < edge || e.getY() > height - edge;
     }
 
+    /** 仅用于左右滑动切集的快速甩动判定，限制在两侧四分之一区域，避免误触。 */
     private boolean isOuterQuarter(MotionEvent e) {
-        int quarter = ResUtil.getScreenWidth(activity) / 4;
+        int width = videoView.getWidth();
+        if (width <= 0) return false;
+        int quarter = width / 4;
         return e.getX() <= quarter || e.getX() >= quarter * 3;
     }
 
@@ -180,8 +192,11 @@ public final class TouchInput extends BaseInput<TouchInput.Listener> implements 
     private ScrollAction selectScrollAction(float distanceX, float distanceY, MotionEvent event) {
         if ((float) Math.sqrt(distanceX * distanceX + distanceY * distanceY) < ResUtil.dp2px(20)) return ScrollAction.PENDING;
         if (distanceX >= distanceY) return ScrollAction.SEEK;
-        if (!isOuterQuarter(event)) return ScrollAction.NONE;
-        return event.getX() > ResUtil.getScreenWidth(activity) / 2 ? ScrollAction.VOLUME : ScrollAction.BRIGHTNESS;
+        // 整个播放器区域：左半屏上下滑调亮度，右半屏上下滑调音量。
+        // 以接收触摸的视图自身宽度二分，避免全屏旋转后屏幕尺寸猜测值与实际视图不符。
+        int width = videoView.getWidth();
+        if (width <= 0) width = ResUtil.getScreenWidth(activity);
+        return event.getX() > width / 2f ? ScrollAction.VOLUME : ScrollAction.BRIGHTNESS;
     }
 
     private void animateVerticalFling(MotionEvent e1, MotionEvent e2) {

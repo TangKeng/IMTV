@@ -18,6 +18,7 @@ import com.github.catvod.net.Download;
 import com.github.catvod.utils.Path;
 import com.github.catvod.utils.Task;
 
+import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.net.URLConnection;
@@ -67,7 +68,12 @@ public class FileUtil {
     public static void clearCache(Callback callback) {
         Task.execute(() -> {
             try {
-                Download.clearCache(Path.cache());
+                // 下载/离线分片在 cache()/exo_offline，在线播放缓存在 cache()/exo；
+                // 两者都列为保留项，清缓存时整棵子树跳过，尤其不能删掉用户的下载。
+                try (Closeable retained = Download.retain(Path.exoCache());
+                     Closeable retainedOffline = Download.retain(Path.exoCacheOffline())) {
+                    Download.clearCache(Path.cache());
+                }
                 TmdbApi.clearCache();
                 DoubanHot.clearCache();
                 RankLatest.clearCache();
@@ -81,12 +87,17 @@ public class FileUtil {
         });
     }
 
-    /** 统计口径与清理口径保持一致：内部 files 里的缓存也要算进显示值。 */
+    /** 统计口径与清理口径保持一致：内部 files 里的缓存算进显示值，但排除下载/离线分片的 cache()/exo。 */
     public static void getCacheSize(Callback callback) {
         Task.execute(() -> {
-            long usage = Path.size(Path.cache()) + BackupFiles.size();
+            long usage = cacheSize() + BackupFiles.size();
             App.post(() -> callback.success(byteCountToDisplaySize(usage)));
         });
+    }
+
+    /** cache() 总大小减去下载/离线分片与在线缓存目录，保证「缓存」显示值不含已下载内容。 */
+    private static long cacheSize() {
+        return Math.max(0, Path.size(Path.cache()) - Path.size(Path.exoCache()) - Path.size(Path.exoCacheOffline()));
     }
 
     public static Uri getShareUri(String path) {

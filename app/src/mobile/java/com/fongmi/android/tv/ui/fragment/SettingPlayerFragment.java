@@ -40,6 +40,7 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     protected void initView() {
         mBinding.adblockText.setText(Setting.getSwitch(Setting.isAdblock()));
         mBinding.libassText.setText(Setting.getSwitch(PlayerSetting.isLibass()));
+        mBinding.autoPlayText.setText(Setting.getSwitch(PlayerSetting.isAutoPlay()));
         mBinding.bufferText.setText(String.valueOf(PlayerSetting.getBuffer()));
         mBinding.backgroundText.setText((background = ResUtil.getStringArray(R.array.select_background))[PlayerSetting.getBackground()]);
         setRenderText();
@@ -50,11 +51,13 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         mBinding.decode.setOnClickListener(this::onDecode);
         mBinding.adblock.setOnClickListener(this::setAdblock);
         mBinding.libass.setOnClickListener(this::setLibass);
+        mBinding.autoPlay.setOnClickListener(this::setAutoPlay);
         mBinding.render.setOnClickListener(this::setRender);
         mBinding.background.setOnClickListener(this::onBackground);
         mBinding.buffer.setOnClickListener(this::onBuffer);
         mBinding.preload.setOnClickListener(this::onPreload);
         mBinding.ua.setOnClickListener(this::onUa);
+        mBinding.danmaku.setOnClickListener(this::onDanmaku);
     }
 
     private void setRender(View view) {
@@ -94,6 +97,15 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
     private void setLibass(View view) {
         PlayerSetting.putLibass(!PlayerSetting.isLibass());
         mBinding.libassText.setText(Setting.getSwitch(PlayerSetting.isLibass()));
+    }
+
+    private void setAutoPlay(View view) {
+        PlayerSetting.putAutoPlay(!PlayerSetting.isAutoPlay());
+        mBinding.autoPlayText.setText(Setting.getSwitch(PlayerSetting.isAutoPlay()));
+    }
+
+    private void onDanmaku(View view) {
+        ((HomeActivity) requireActivity()).change(3);
     }
 
     private void onPreload(View view) {

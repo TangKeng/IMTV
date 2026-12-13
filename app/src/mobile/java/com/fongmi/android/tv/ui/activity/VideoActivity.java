@@ -125,7 +125,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, ControlDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener {
+public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, ControlDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener, com.fongmi.android.tv.ui.activity.PlayerDialogHost {
 
     private ActivityVideoBinding mBinding;
     private VideoViewModel mViewModel;
@@ -135,6 +135,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private QualityAdapter mQualityAdapter;
     private QuickAdapter mQuickAdapter;
     private ViewGroup.LayoutParams mFrameParams;
+    /** 上一次应用的中控按钮尺寸，避免布局监听里重复 requestLayout。 */
+    private int mCenterPlaySize = -1;
     private ValueAnimator mAnimator;
     private TouchInput mInput;
     private PinchScaleFeedback mScaleFeedback;
@@ -294,6 +296,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         return VodConfig.get().getSite(getKey());
     }
 
+    /** mobile 不在起播时恢复解码浮层；需要临时查看时可从「播放器」弹窗的调试按钮开启。 */
+    @Override
+    protected boolean shouldRestoreDebugView() {
+        return false;
+    }
+
     private int getScale() {
         return mHistory != null && mHistory.getScale() != -1 ? Math.clamp(mHistory.getScale(), PlayerSetting.MIN_SCALE, PlayerSetting.MAX_SCALE) : PlayerSetting.MIN_SCALE;
     }
@@ -301,7 +309,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private void setScale(int scale) {
         mVod.setScale(scale);
         mBinding.player.setResizeMode(PlayerSetting.getScaleMode(scale));
-        mBinding.control.action.scale.setText(ResUtil.getStringArray(R.array.select_scale)[scale]);
+        String scaleText = ResUtil.getStringArray(R.array.select_scale)[scale];
+        mBinding.control.action.scale.setImageResource(getScaleIcon(scale));
+        mBinding.control.action.scale.setContentDescription(getString(R.string.play_scale) + " " + scaleText);
+    }
+
+    /** 0=原始(FIT) 1=填充/平铺(FILL) 2=裁剪(ZOOM)，图标随缩放模式切换。 */
+    private int getScaleIcon(int scale) {
+        return scale == 1 ? R.drawable.ic_control_scale_fill : scale == 2 ? R.drawable.ic_control_scale_crop : R.drawable.ic_control_scale;
     }
 
     @Override
@@ -387,7 +402,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         showProgress();
         setAnimator();
         renderFallbackName(getName());
-        if (isLocalPlayback()) mBinding.control.action.commands.setHiddenByPolicy(true);
+        // 指令按钮按产品要求隐藏，持久生效（后续状态变化不会改回显示）
+        mBinding.control.action.commands.setHiddenByPolicy(true);
         if (isPortraitPlayer()) setupPortraitPlayer();
         checkId();
     }
@@ -466,6 +482,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.action.ending.setOnLongClickListener(view -> onEndingReset());
         mBinding.control.action.opening.setOnLongClickListener(view -> onOpeningReset());
         mBinding.video.setOnTouchListener((view, event) -> dispatchDiscMenuTouch(event) || mInput.onTouchEvent(event));
+        mBinding.playGate.setOnClickListener(view -> onPlayGateClick());
         mBinding.control.action.getRoot().setOnTouchListener(this::onActionTouch);
         mBinding.swipeLayout.setOnRefreshListener(this::onSwipeRefresh);
     }
@@ -496,7 +513,42 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void setVideoView() {
         mBinding.control.action.danmaku.setVisibility(DanmakuSetting.isLoad() ? View.VISIBLE : View.GONE);
-        mBinding.video.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> mPiP.update(this, view));
+        mBinding.video.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            mPiP.update(this, view);
+            scaleCenterButtons();
+        });
+    }
+
+    /**
+     * 中控播放/上下集按钮随播放器尺寸等比变化：以播放器高度为基准，
+     * 全屏（高度变大）时按钮放大，小窗保持紧凑尺寸，并限制在合理区间。
+     */
+    private void scaleCenterButtons() {
+        int height = mBinding.video.getHeight();
+        if (height <= 0) return;
+        float base = ResUtil.dp2px(220);
+        float scale = Math.max(1.0f, Math.min(2.6f, height / base));
+        int play = (int) (ResUtil.dp2px(56) * scale);
+        int side = (int) (ResUtil.dp2px(40) * scale);
+        int gap = (int) (ResUtil.dp2px(40) * scale);
+        int pad = (int) (ResUtil.dp2px(14) * scale);
+        if (play == mCenterPlaySize) return;
+        mCenterPlaySize = play;
+        setButtonSize(mBinding.control.play, play, play, pad, gap);
+        setButtonSize(mBinding.control.prev, side, side, 0, 0);
+        setButtonSize(mBinding.control.next, side, side, 0, 0);
+    }
+
+    private void setButtonSize(View view, int width, int height, int padding, int margin) {
+        ViewGroup.LayoutParams lp = view.getLayoutParams();
+        lp.width = width;
+        lp.height = height;
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ((ViewGroup.MarginLayoutParams) lp).leftMargin = margin;
+            ((ViewGroup.MarginLayoutParams) lp).rightMargin = margin;
+        }
+        view.setPadding(padding, padding, padding, padding);
+        view.setLayoutParams(lp);
     }
 
     private void setVideoView(boolean expanded) {
@@ -646,6 +698,23 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void usePushId(String id) {
         getIntent().putExtra("key", SiteApi.PUSH).putExtra("id", id);
+    }
+
+    @Override
+    public boolean isAutoPlayEnabled() {
+        // 自动播放开关只约束在线流播；离线下载、本地文件始终直接起播。
+        return PlayerSetting.isAutoPlay() || isLocalPlayback();
+    }
+
+    @Override
+    public void showPlayGate(boolean show) {
+        if (!isBindingOwner()) return;
+        mBinding.playGate.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) ImgUtil.load(getName(), getPic(), mBinding.playGatePoster);
+    }
+
+    private void onPlayGateClick() {
+        if (mVod != null) mVod.playDeferred();
     }
 
     @Override
@@ -845,8 +914,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void renderHistory(History history) {
         mHistory = history;
-        mBinding.control.action.opening.setText(openingText(history.getOpening()));
-        mBinding.control.action.ending.setText(endingText(history.getEnding()));
+        mBinding.control.action.opening.setContentDescription(getString(R.string.play_op) + " " + openingText(history.getOpening()));
+        mBinding.control.action.ending.setContentDescription(getString(R.string.play_ed) + " " + endingText(history.getEnding()));
         setScale(getScale());
     }
 
@@ -1220,7 +1289,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void setEnding(long ending) {
         mVod.setEnding(ending);
-        mBinding.control.action.ending.setText(endingText(ending));
+        String text = endingText(ending);
+        mBinding.control.action.ending.setContentDescription(getString(R.string.play_ed) + " " + text);
+        Notify.show(getString(R.string.play_ed) + " " + text);
     }
 
     private String endingText(long ending) {
@@ -1242,7 +1313,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void setOpening(long opening) {
         mVod.setOpening(opening);
-        mBinding.control.action.opening.setText(openingText(opening));
+        String text = openingText(opening);
+        mBinding.control.action.opening.setContentDescription(getString(R.string.play_op) + " " + text);
+        Notify.show(getString(R.string.play_op) + " " + text);
     }
 
     private String openingText(long opening) {

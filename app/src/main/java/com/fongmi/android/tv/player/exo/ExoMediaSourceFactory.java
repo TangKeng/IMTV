@@ -15,6 +15,7 @@ import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.cache.Cache;
 import androidx.media3.datasource.cache.CacheDataSource;
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
+import androidx.media3.datasource.cache.NoOpCacheEvictor;
 import androidx.media3.datasource.cache.SimpleCache;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider;
@@ -58,6 +59,7 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
 
     private static StandaloneDatabaseProvider databaseProvider;
     private static Cache cache;
+    private static Cache offlineCache;
 
     @Nullable
     private final AssSubtitleSupport ass;
@@ -107,7 +109,7 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
     }
 
     /**
-     * 离线回放专用数据源：只允许读 {@link #getCache()}，上游用立即抛错的 DataSource 代替。
+     * 离线回放专用数据源：只允许读 {@link #getOfflineCache()}，上游用立即抛错的 DataSource 代替。
      *
      * <p>普通播放源带 {@link CacheDataSource#FLAG_IGNORE_CACHE_ON_ERROR}，缓存未命中时会去请求网络；
      * 断网后该请求会反复重试，表现为「一直加载」。离线模式直接禁止联网，缺片时立刻抛错，
@@ -115,7 +117,7 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
      */
     public static DataSource.Factory createOfflineDataSourceFactory() {
         return new CacheDataSource.Factory()
-                .setCache(getCache())
+                .setCache(getOfflineCache())
                 .setCacheWriteDataSinkFactory(null)
                 .setUpstreamDataSourceFactory(() -> new BaseDataSource(false) {
                     @Override
@@ -144,6 +146,19 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
         if (cache != null) return cache;
         File dir = Path.exoCache();
         return cache = new SimpleCache(dir, new LeastRecentlyUsedCacheEvictor(getMaxCacheSize(dir)), getDatabaseProvider());
+    }
+
+    /**
+     * 离线下载/回放专用缓存：独立目录 + 不淘汰策略。
+     *
+     * <p>不能复用 {@link #getCache()}：那个缓存受预加载上限（默认 128MB）约束且有 LRU 淘汰，
+     * 磁盘预加载/在线播放会往里写大量分片，把下载时最先写入、体积最小的 master playlist 挤掉，
+     * 导致下载任务显示完成、离线播放却打不开 m3u8（IO_UNSPECIFIED）。
+     * 用 NoOpCacheEvictor 让下载内容只随用户删除任务而移除，与在线缓存彻底隔离。
+     */
+    public static synchronized Cache getOfflineCache() {
+        if (offlineCache != null) return offlineCache;
+        return offlineCache = new SimpleCache(Path.exoCacheOffline(), new NoOpCacheEvictor(), getDatabaseProvider());
     }
 
     private static StandaloneDatabaseProvider getDatabaseProvider() {

@@ -28,6 +28,7 @@ import com.fongmi.android.tv.utils.FileUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** 下载管理页：标签页切换「已下载 / 下载中」，按「站点源 + 剧名」聚合下载项。 */
@@ -165,6 +166,20 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
             return;
         }
         VideoActivity.start(this, group.siteKey, group.vodId, group.title, group.pic);
+    }
+
+    @Override
+    public void onDeleteGroup(VodDownload.Group group) {
+        String name = group.title.isEmpty() ? getString(R.string.download_episodes_total, group.episodeTotal()) : group.title;
+        new MaterialAlertDialogBuilder(this)
+                .setMessage(getString(R.string.download_delete_one_confirm, name))
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    for (Download item : new ArrayList<>(group.items)) {
+                        if (item.state == Download.STATE_COMPLETED) VodDownload.get().remove(item.request.id);
+                    }
+                    refresh();
+                }).show();
     }
 
     @Override

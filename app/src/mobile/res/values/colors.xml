@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ============ 纸感片单 · Editorial 主题色板（仅 mobile） ============ -->
+    <!-- 暖白纸感底：覆盖 main 的深色 app_background，仅影响 mobile flavor -->
+    <color name="app_background">#F1EEE6</color>
+
+    <!-- 语义色：文字 / 表面 / 强调 -->
+    <color name="paper_ink">#1B1A18</color>
+    <color name="paper_ink_soft">#726E66</color>
+    <color name="paper_ink_faint">#9E9A90</color>
+    <color name="paper_surface">#FAF8F3</color>
+    <color name="paper_surface_2">#E9E5DA</color>
+    <color name="paper_vermilion">#B23A2B</color>
+    <color name="paper_vermilion_dark">#8E2C20</color>
+    <!-- Hero 大图上的浅朱砂标签（需在深色海报上清晰） -->
+    <color name="paper_vermilion_light">#FFB39B</color>
+    <color name="paper_line">#E4E0D5</color>
+    <!-- 非当前点播组的左侧竖条：中性灰，区别于使用中的主题朱砂色 -->
+    <color name="paper_bar_idle">#C9C5BB</color>
+
+    <!-- 分类导航条：非当前页胶囊底（覆盖 main 的深色 type_chip_normal） -->
+    <color name="type_chip_normal">#E9E5DA</color>
+</resources>

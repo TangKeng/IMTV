@@ -97,6 +97,11 @@ public class Path {
         return mkdir(new File(cache(), "exo"));
     }
 
+    /** 离线下载/回放专用缓存目录，与在线预加载缓存隔离，避免被 LRU 淘汰。 */
+    public static File exoCacheOffline() {
+        return mkdir(new File(cache(), "exo_offline"));
+    }
+
     public static File mpvCache() {
         return mkdir(new File(cache(), "mpv"));
     }

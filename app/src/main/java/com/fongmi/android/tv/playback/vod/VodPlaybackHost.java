@@ -40,6 +40,18 @@ public interface VodPlaybackHost {
 
     boolean isHostFinishing();
 
+    /**
+     * 打开详情后是否允许自动起播。默认允许；mobile 端在「自动播放」关闭且为在线流播时返回 false，
+     * 由宿主展示剧照点击层，用户点击后再调用 {@link VodPlaybackController#playDeferred()} 起播。
+     */
+    default boolean isAutoPlayEnabled() {
+        return true;
+    }
+
+    /** 详情已就绪但自动起播被抑制时，通知宿主展示剧照/海报点击层；show=false 时隐藏。 */
+    default void showPlayGate(boolean show) {
+    }
+
     boolean isPlayerEmpty();
 
     boolean hasPlaybackSession();

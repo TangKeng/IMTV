@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  画面比例（裁剪）图标：显示框内的画面放大溢出、四边被裁切，表达「居中放大、裁切溢出」。
+  与原始/填充图标同一套视觉语言：外框 19.34 x 16.5dp、描边 1.55、圆角 2.2，
+  纯白描边 + 透明填充，由 ControlIcon 的 tint 统一着色。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- 显示框 -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4.53,3.75 L19.47,3.75 A2.2,2.2 0 0 1 21.67,5.95 L21.67,18.05 A2.2,2.2 0 0 1 19.47,20.25 L4.53,20.25 A2.2,2.2 0 0 1 2.33,18.05 L2.33,5.95 A2.2,2.2 0 0 1 4.53,3.75 Z"
+        android:strokeColor="@android:color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.55" />
+
+    <!-- 放大的画面：内框四边超出可视区，表达被裁切 -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M8.0,7.8 L16.0,7.8 A0.8,0.8 0 0 1 16.8,8.6 L16.8,15.4 A0.8,0.8 0 0 1 16.0,16.2 L8.0,16.2 A0.8,0.8 0 0 1 7.2,15.4 L7.2,8.6 A0.8,0.8 0 0 1 8.0,7.8 Z"
+        android:strokeColor="@android:color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.4" />
+
+    <!-- 四边裁切标记 -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,4.9 L12,6.6 M12,17.4 L12,19.1 M5.0,12 L6.7,12 M17.3,12 L19.0,12"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.4" />
+</vector>

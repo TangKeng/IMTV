@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- mobile 播放器控制栏把「指令」管理入口显示为图标，leanback 保持文字 -->
+    <bool name="control_commands_icon">false</bool>
+    <!-- mobile 播放器弹出的对话框左右各留 10% 边距，leanback 保持原样 -->
+    <bool name="player_dialog_margin">false</bool>
+</resources>

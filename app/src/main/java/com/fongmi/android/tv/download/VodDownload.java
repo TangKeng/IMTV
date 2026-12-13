@@ -35,8 +35,9 @@ import java.util.Map;
 /**
  * 剧集离线缓存的核心：基于 media3 {@link DownloadManager}。
  *
- * <p>与播放共用 {@link ExoMediaSourceFactory#getCache()}，因此下载完成后播放同一 uri 会直接命中
- * 缓存实现离线播放；cacheKey 采用 media3 默认的 uri 值，下载与播放只要使用相同的 url 即可对齐。
+ * <p>写入离线专用缓存 {@link ExoMediaSourceFactory#getOfflineCache()}，与在线预加载缓存隔离，
+ * 下载内容不受 LRU 淘汰；离线回放读取同一缓存，因此播放同一 uri 会直接命中缓存。
+ * cacheKey 采用 media3 默认的 uri 值，下载与播放只要使用相同的 url 即可对齐。
  *
  * <p>不接入 {@link DownloadService}：避免前台服务与通知权限，进程内存活期间下载，进程退出后
  * 状态写入 {@link DownloadIndex}，下次进入管理页可继续（{@link #resume()}）。
@@ -71,7 +72,7 @@ public final class VodDownload {
         HttpDataSource.Factory upstream = new OkHttpDataSource.Factory(OkHttp.player(null));
         DataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(App.get(), upstream);
         return new CacheDataSource.Factory()
-                .setCache(ExoMediaSourceFactory.getCache())
+                .setCache(ExoMediaSourceFactory.getOfflineCache())
                 .setUpstreamDataSourceFactory(dataSourceFactory)
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     }

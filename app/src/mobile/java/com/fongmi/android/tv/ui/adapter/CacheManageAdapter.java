@@ -11,6 +11,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.AdapterCacheGroupBinding;
 import com.fongmi.android.tv.download.VodDownload;
+import com.fongmi.android.tv.ui.custom.SwipeRevealLayout;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.ImgUtil;
 
@@ -28,11 +29,16 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
         void onView(VodDownload.Group group);
 
         void onWatch(VodDownload.Group group);
+
+        /** 已下载页左滑删除整部剧的入口。 */
+        void onDeleteGroup(VodDownload.Group group);
     }
 
     private final Listener listener;
     private final List<VodDownload.Group> items = new ArrayList<>();
     private boolean showCompleted = true;
+    /** 当前左滑打开的剧组 id（按 id 而非位置，避免每秒刷新导致打开态错位/丢失）。 */
+    private String openGroupId = "";
 
     public CacheManageAdapter(Listener listener) {
         this.listener = listener;
@@ -46,6 +52,8 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
             boolean include = showCompleted ? group.doneCount() > 0 : group.ongoingCount() > 0;
             if (include) items.add(group);
         }
+        // 切到下载中标签时没有左滑删除，清除残留打开态。
+        if (!showCompleted) openGroupId = "";
         notifyDataSetChanged();
     }
 
@@ -88,10 +96,36 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
             binding.image.setOnClickListener(v -> listener.onWatch(group));
             binding.manage.setOnClickListener(v -> listener.onManage(group));
             binding.view.setOnClickListener(v -> listener.onView(group));
+
+            // 左滑删除仅已下载标签启用：静默恢复本项开关态，手势变化时统一互斥。
+            SwipeRevealLayout swipe = (SwipeRevealLayout) binding.getRoot();
+            swipe.setEnabled(completedTab);
+            swipe.setOpen(completedTab && openGroupId.equals(group.id));
+            swipe.setListener(completedTab ? open -> {
+                String prev = openGroupId;
+                openGroupId = open ? group.id : "";
+                if (open && !prev.isEmpty() && !prev.equals(group.id)) {
+                    int index = indexOf(prev);
+                    if (index >= 0) notifyItemChanged(index);
+                }
+            } : null);
+            binding.delete.setOnClickListener(v -> {
+                swipe.setOpen(false);
+                openGroupId = "";
+                listener.onDeleteGroup(group);
+            });
             binding.getRoot().setOnClickListener(v -> {
-                if (completedTab) listener.onView(group);
+                if (swipe.isOpen()) {
+                    swipe.setOpen(false);
+                    openGroupId = "";
+                } else if (completedTab) listener.onView(group);
                 else listener.onManage(group);
             });
+        }
+
+        private int indexOf(String groupId) {
+            for (int i = 0; i < items.size(); i++) if (items.get(i).id.equals(groupId)) return i;
+            return -1;
         }
 
         private String summary(VodDownload.Group group, boolean completedTab) {

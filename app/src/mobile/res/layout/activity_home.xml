@@ -16,9 +16,10 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_alignParentBottom="true"
-        android:background="@color/transparent"
+        android:background="@drawable/shape_nav_background"
         app:elevation="0dp"
         app:itemIconTint="@color/selector_nav"
+        app:itemRippleColor="@color/paper_surface_2"
         app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_nav" />
 

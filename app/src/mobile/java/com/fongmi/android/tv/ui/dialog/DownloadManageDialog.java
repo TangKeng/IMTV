@@ -217,6 +217,13 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
             if (completedOnly && download.state != Download.STATE_COMPLETED) continue;
             matched.add(download);
         }
+        // 弹窗内的任务被删光后本剧再无列项，直接关闭，避免停留在一个空列表弹窗上。
+        // 删除走 DownloadManager 异步移除：removeDownload 完成后会再次回调本方法，
+        // 届时 DownloadIndex 已更新、matched 为空，在这里统一收口单集删除/批量删除/外部删除。
+        if (matched.isEmpty()) {
+            dismiss();
+            return;
+        }
         group.items.clear();
         group.items.addAll(matched);
         binding.stats.setText(getString(R.string.download_episodes_total, group.episodeTotal()) + "  |  "

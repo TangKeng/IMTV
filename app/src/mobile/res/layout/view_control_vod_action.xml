@@ -1,136 +1,238 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  全屏播放器的快捷操作栏：文字标签已改为语义图标，统一用 ConstraintLayout
+  水平 chain（packed + 居中）让整组按钮在播放器中水平、垂直居中。
+  GONE 的按钮在 chain 中会被压缩，不占位。id 保持不变以兼容 ViewBinding。
+-->
 <HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:fillViewport="true"
-    android:paddingStart="8dp"
-    android:paddingEnd="8dp"
     android:scrollbars="none">
 
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:layout_height="48dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/episodes"
-            style="@style/Control"
-            android:text="@string/detail_episode" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/detail_episode"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/cache"
+            app:layout_constraintHorizontal_chainStyle="packed"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_episode" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/cache"
-            style="@style/Control"
-            android:text="@string/cache_action" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/cache_action"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/parse"
+            app:layout_constraintStart_toEndOf="@id/episodes"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_action_cache" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/parse"
-            style="@style/Control"
-            android:text="@string/parse"
+            style="@style/ControlIcon"
+            android:contentDescription="@string/parse"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/player"
+            app:layout_constraintStart_toEndOf="@id/cache"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_action_web"
             tools:visibility="visible" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/player"
-            style="@style/Control"
-            android:text="@string/player" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/player"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/decoder"
+            app:layout_constraintStart_toEndOf="@id/parse"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_panel" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/decoder"
-            style="@style/Control"
-            android:text="@string/decoder_action" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/decoder_action"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/reset"
+            app:layout_constraintStart_toEndOf="@id/player"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_action_debug" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/reset"
-            style="@style/Control"
-            android:text="@string/play_reset" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_reset"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/replay"
+            app:layout_constraintStart_toEndOf="@id/decoder"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_action_refresh" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/replay"
-            style="@style/Control"
-            android:text="@string/play_replay" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_replay"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/repeat"
+            app:layout_constraintStart_toEndOf="@id/reset"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_replay" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/repeat"
-            style="@style/Control"
-            android:text="@string/play_repeat" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_repeat"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/speed"
+            app:layout_constraintStart_toEndOf="@id/replay"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_action_sync"
+            app:tint="@color/selector_control_icon" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/speed"
-            style="@style/Control"
-            android:fontFeatureSettings="tnum"
-            android:text="@string/play_speed" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_speed"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/scale"
+            app:layout_constraintStart_toEndOf="@id/repeat"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_speed" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/scale"
-            style="@style/Control"
-            android:text="@string/play_scale" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_scale"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/text"
+            app:layout_constraintStart_toEndOf="@id/speed"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_scale" />
 
-        <View
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/text"
-            style="@style/Control"
+            style="@style/ControlIcon"
             android:tag="3"
-            android:text="@string/play_track_text" />
+            android:contentDescription="@string/play_track_text"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/audio"
+            app:layout_constraintStart_toEndOf="@id/scale"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_subtitle" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/audio"
-            style="@style/Control"
+            style="@style/ControlIcon"
             android:tag="1"
-            android:text="@string/play_track_audio" />
+            android:contentDescription="@string/play_track_audio"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/video"
+            app:layout_constraintStart_toEndOf="@id/text"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_audio" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/video"
-            style="@style/Control"
+            style="@style/ControlIcon"
             android:tag="2"
-            android:text="@string/play_track_video" />
+            android:contentDescription="@string/play_track_video"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/danmaku"
+            app:layout_constraintStart_toEndOf="@id/audio"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_video" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/danmaku"
-            style="@style/Control"
-            android:text="@string/danmaku"
+            style="@style/ControlIcon"
+            android:contentDescription="@string/danmaku"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/edition"
+            app:layout_constraintStart_toEndOf="@id/video"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_control_danmaku_on"
             tools:visibility="visible" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/edition"
-            style="@style/Control"
-            android:text="@string/play_edition"
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_edition"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/chapter"
+            app:layout_constraintStart_toEndOf="@id/danmaku"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_action_content"
             tools:visibility="visible" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/chapter"
-            style="@style/Control"
-            android:text="@string/play_chapter"
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_chapter"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/disc_menu"
+            app:layout_constraintStart_toEndOf="@id/edition"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_site_grid"
             tools:visibility="visible" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/disc_menu"
-            style="@style/Control"
-            android:text="@string/play_disc_menu"
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_disc_menu"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/opening"
+            app:layout_constraintStart_toEndOf="@id/chapter"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_action_more"
             tools:visibility="visible" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/opening"
-            style="@style/Control"
-            android:text="@string/play_op" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_op"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/ending"
+            app:layout_constraintStart_toEndOf="@id/disc_menu"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_widget_rewind" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ending"
-            style="@style/Control"
-            android:text="@string/play_ed" />
+            style="@style/ControlIcon"
+            android:contentDescription="@string/play_ed"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/opening"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_widget_forward" />
 
+        <!-- 指令按钮按产品要求隐藏：保留控件与 id 兼容 ViewBinding，运行时由 setHiddenByPolicy(true) 持久隐藏 -->
         <com.fongmi.android.tv.ui.custom.PlaybackButtonsView
             android:id="@+id/commands"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            android:layout_height="match_parent"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/ending"
+            app:layout_constraintTop_toTopOf="parent" />
 
-    </androidx.appcompat.widget.LinearLayoutCompat>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </HorizontalScrollView>

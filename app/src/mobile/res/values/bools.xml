@@ -2,4 +2,10 @@
 
     <bool name="enable_predictive_back">true</bool>
 
+    <!-- 播放器控制栏「指令」管理入口使用图标 -->
+    <bool name="control_commands_icon">true</bool>
+
+    <!-- 播放器弹出的对话框左右各留 10% 边距 -->
+    <bool name="player_dialog_margin">true</bool>
+
 </resources>

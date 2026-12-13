@@ -326,6 +326,8 @@
     <string name="player_tunnel">隧道模式</string>
     <string name="player_buffer">緩衝時間</string>
     <string name="player_decode_setting">解碼設定</string>
+    <string name="player_auto_play">自動播放</string>
+    <string name="player_auto_play_hint">開啟詳情後自動播放（僅線上串流）</string>
     <string name="player_preload_setting">預載設定</string>
     <string name="player_preload">預載</string>
     <string name="player_preload_next">預載下集</string>

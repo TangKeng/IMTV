@@ -169,4 +169,16 @@
     <string name="vod_group_apply_invalid">該管理組資訊不完整，請先編輯</string>
     <string name="vod_group_switch_title">切換點播地址</string>
     <string name="vod_group_empty_hint">暫無點播組，請先設定中新增</string>
+    <string name="home_hero_tag">IMTV 精選</string>
+    <string name="home_hero_play">立即播放</string>
+    <string name="home_section_hot">正在熱播</string>
+    <string name="home_section_more">更多 ›</string>
+    <string name="vod_group_home_tag">首頁 · %1$s</string>
+    <string name="vod_group_parse_tag">解析 · %1$s</string>
+    <string name="vod_group_in_use">使用中</string>
+    <string name="vod_group_current_hint">目前使用的點播地址</string>
+    <string name="setting_group_content">內容</string>
+    <string name="setting_group_general">通用</string>
+    <string name="setting_group_about">關於</string>
+    <string name="setting_group_data">資料管理</string>
 </resources>

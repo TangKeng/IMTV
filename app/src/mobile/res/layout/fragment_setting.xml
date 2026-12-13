@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:menu="@menu/menu_setting"
-        app:navigationIconTint="@android:color/white"
+        app:navigationIconTint="?attr/colorOnSurface"
         app:title="@string/nav_setting"
         app:titleTextAppearance="@style/ToolbarTextAppearance" />
 
@@ -29,10 +29,22 @@
             android:paddingEnd="16dp"
             android:paddingBottom="16dp">
 
+            <!-- 分组标题：内容 -->
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="2dp"
+                android:text="@string/setting_group_content"
+                android:textColor="@color/paper_vermilion"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/vodGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal"
                 android:paddingTop="12dp"
@@ -43,8 +55,11 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/vod_group_entry"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_action_site"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/vodGroupText"
@@ -53,7 +68,7 @@
                     android:layout_marginEnd="8dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
                     tools:text="3 组" />
 
@@ -61,7 +76,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="›"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="20sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -78,27 +93,24 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/setting_player"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_control_play_small"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
-            <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/danmaku"
-                android:layout_width="match_parent"
+            <!-- 分组标题：通用 -->
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/setting_danmaku"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="2dp"
+                android:text="@string/setting_group_general"
+                android:textColor="@color/paper_vermilion"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <!-- 模块管理入口按产品要求隐藏，面板代码保留 -->
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -114,7 +126,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/setting_module"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -132,15 +144,18 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_size"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_action_choose"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/sizeText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
                     tools:text="Medium" />
 
@@ -159,15 +174,18 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_language"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_setting_language"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/languageText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
                     tools:text="简体中文" />
 
@@ -186,44 +204,20 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_theme_color"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_setting_theme"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/themeColorText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
                     tools:text="Auto" />
-
-            </androidx.appcompat.widget.LinearLayoutCompat>
-
-            <androidx.appcompat.widget.LinearLayoutCompat
-                android:id="@+id/incognito"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
-                android:orientation="horizontal">
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/setting_incognito"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:id="@+id/incognitoText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
-                    tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -240,17 +234,61 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_doh"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_setting_doh"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/dohText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
                     tools:text="Google" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- 分组标题：数据管理 -->
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="2dp"
+                android:text="@string/setting_group_data"
+                android:textColor="@color/paper_vermilion"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/incognito"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/shape_item"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="16dp"
+                    android:text="@string/setting_incognito"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp"
+                    android:drawableStart="@drawable/ic_setting_incognito"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/incognitoText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp"
+                    tools:text="Off" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -273,8 +311,11 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="8dp"
                     android:text="@string/setting_backup"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_setting_backup"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/restore"
@@ -288,7 +329,7 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="8dp"
                     android:text="@string/setting_restore"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
@@ -306,15 +347,18 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_cache"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_setting_cache"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/cacheText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
                     tools:text="1.0 MB" />
 
@@ -335,23 +379,37 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/cache_manage"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_download_list"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="›"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="20sp" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <!-- 分组标题：关于 -->
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="2dp"
+                android:text="@string/setting_group_about"
+                android:textColor="@color/paper_vermilion"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/version"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="6dp"
                 android:background="@drawable/shape_item"
                 android:orientation="horizontal">
 
@@ -360,15 +418,18 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/setting_version"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="16sp" 
+                    android:drawableStart="@drawable/ic_action_more"
+                    android:drawablePadding="12dp"
+                    android:drawableTint="@color/paper_vermilion"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/versionText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
                     tools:text="1.2.1" />
 

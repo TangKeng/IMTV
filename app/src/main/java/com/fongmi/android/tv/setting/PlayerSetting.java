@@ -36,6 +36,15 @@ public class PlayerSetting {
         Prefers.put("player_libass", libass);
     }
 
+    /** 打开剧集详情后是否自动起播；仅作用于在线流播，离线/本地播放始终自动播放。默认开启。 */
+    public static boolean isAutoPlay() {
+        return Prefers.getBoolean("player_auto_play", true);
+    }
+
+    public static void putAutoPlay(boolean autoPlay) {
+        Prefers.put("player_auto_play", autoPlay);
+    }
+
     public static int getRender() {
         return Math.clamp(Prefers.getInt("render", RENDER_SURFACE), RENDER_SURFACE, RENDER_TEXTURE);
     }

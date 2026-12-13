@@ -328,6 +328,8 @@
     <string name="player_tunnel">Tunnel mode</string>
     <string name="player_buffer">Buffer time</string>
     <string name="player_decode_setting">Decode setting</string>
+    <string name="player_auto_play">Auto-play</string>
+    <string name="player_auto_play_hint">Start playback when a detail page opens (streaming only)</string>
     <string name="player_preload_setting">Preload setting</string>
     <string name="player_preload">Preload</string>
     <string name="player_preload_next">Preload next episode</string>

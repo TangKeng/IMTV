@@ -54,9 +54,15 @@ public class ImgUtil {
     private static final Cache<String, Image> CACHE = CacheBuilder.newBuilder().maximumWeight(MAX_CACHE_SIZE).weigher((String key, Image value) -> value.data().length).build();
 
     public static void logo(ImageView view) {
+        logo(view, R.drawable.ic_logo);
+    }
+
+    /** 首页品牌位：无站点 logo 时回退到调用方指定的图标（mobile 用 Homepage 房子图标）。 */
+    public static void logo(ImageView view, int fallback) {
         try {
-            Glide.with(view).load(UrlUtil.convert(VodConfig.get().getConfig().getLogo())).circleCrop().override(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL).error(R.drawable.ic_logo).into(view);
+            Glide.with(view).load(UrlUtil.convert(VodConfig.get().getConfig().getLogo())).circleCrop().override(Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL).error(fallback).into(view);
         } catch (Throwable e) {
+            view.setImageResource(fallback);
             e.printStackTrace();
         }
     }

@@ -22,8 +22,10 @@ import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Value;
+import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.bean.VodGroup;
 import com.fongmi.android.tv.databinding.FragmentVodBinding;
+import com.fongmi.android.tv.databinding.ViewHomeHeroBinding;
 import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
@@ -37,6 +39,7 @@ import com.fongmi.android.tv.ui.activity.HistoryActivity;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.adapter.TypeAdapter;
+import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.FilterDialog;
 import com.fongmi.android.tv.ui.dialog.LinkDialog;
@@ -45,7 +48,6 @@ import com.fongmi.android.tv.ui.dialog.SiteDialog;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
-import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.greenrobot.eventbus.EventBus;
@@ -59,9 +61,11 @@ import java.util.Optional;
 public class VodFragment extends BaseFragment implements SiteListener, FilterListener, TypeAdapter.OnClickListener {
 
     private FragmentVodBinding mBinding;
+    private ViewHomeHeroBinding mHero;
     private SiteViewModel mViewModel;
     private TypeAdapter mAdapter;
     private Result mResult;
+    private Vod mHeroVod;
 
     public static VodFragment newInstance() {
         return new VodFragment();
@@ -81,13 +85,17 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return mBinding = FragmentVodBinding.inflate(inflater, container, false);
+        mBinding = FragmentVodBinding.inflate(inflater, container, false);
+        mHero = ViewHomeHeroBinding.bind(mBinding.hero.getRoot());
+        return mBinding;
     }
 
     @Override
     protected void initView() {
         EventBus.getDefault().register(this);
         mBinding.title.setSelected(true);
+        mHero.getRoot().setOnClickListener(view -> onHero());
+        mHero.heroPlay.setOnClickListener(view -> onHero());
         setRecyclerView();
         setViewModel();
         showProgress();
@@ -103,12 +111,7 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         mBinding.filter.setOnClickListener(this::onFilter);
         mBinding.filter.setOnLongClickListener(this::onLink);
         mBinding.toolbar.setOnMenuItemClickListener(this::onMenuItemClick);
-        mBinding.appBar.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            float factor = Math.abs(verticalOffset * 1f / appBarLayout.getTotalScrollRange());
-            int padding = (int) (ResUtil.dp2px(12) * factor);
-            if (mBinding.type.getPaddingTop() == padding) return;
-            mBinding.type.setPadding(mBinding.type.getPaddingStart(), padding, mBinding.type.getPaddingEnd(), mBinding.type.getPaddingBottom());
-        });
+        // 分类栏上距固定为布局中的 12dp，不再随 AppBar 折叠动态改变。
         mBinding.pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
             public void onPageSelected(int position) {
@@ -134,9 +137,40 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     private void setAdapter(Result result) {
         mAdapter.addAll(mResult = result);
         mBinding.pager.getAdapter().notifyDataSetChanged();
+        setHero(result);
         setFabVisible(0);
         hideProgress();
         showContent();
+    }
+
+    /** 首页 Hero 取当前站点首部影片：海报、片名、类型/年份/备注，点击即进入播放。 */
+    private void setHero(Result result) {
+        Vod first = result == null ? null : result.getVod();
+        if (first == null || first.isAction() || first.isFolder() || TextUtils.isEmpty(first.getName())) {
+            mHeroVod = null;
+            mHero.getRoot().setVisibility(View.GONE);
+            return;
+        }
+        mHeroVod = first;
+        mHero.getRoot().setVisibility(View.VISIBLE);
+        ImgUtil.load(first.getName(), first.getDisplayPic(), mHero.heroPic, true);
+        mHero.heroName.setText(first.getName());
+        StringBuilder meta = new StringBuilder();
+        if (!TextUtils.isEmpty(first.getTypeName())) meta.append(first.getTypeName());
+        if (!TextUtils.isEmpty(first.getYear())) {
+            if (meta.length() > 0) meta.append(" · ");
+            meta.append(first.getYear());
+        }
+        if (!TextUtils.isEmpty(first.getRemarks())) {
+            if (meta.length() > 0) meta.append(" · ");
+            meta.append(first.getRemarks());
+        }
+        mHero.heroMeta.setText(meta.toString());
+    }
+
+    private void onHero() {
+        if (mHeroVod == null) return;
+        VideoActivity.start(requireActivity(), getHome().getKey(), mHeroVod, null);
     }
 
     private void setFabVisible(int position) {
@@ -246,11 +280,13 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     private void hideContent() {
         mBinding.type.setVisibility(View.INVISIBLE);
         mBinding.pager.setVisibility(View.INVISIBLE);
+        mHero.getRoot().setVisibility(View.GONE);
     }
 
     private void showContent() {
         mBinding.type.setVisibility(View.VISIBLE);
         mBinding.pager.setVisibility(View.VISIBLE);
+        if (mHeroVod != null) mHero.getRoot().setVisibility(View.VISIBLE);
     }
 
     private void homeContent() {
@@ -266,7 +302,7 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     }
 
     private void setLogo() {
-        ImgUtil.logo(mBinding.logo);
+        ImgUtil.logo(mBinding.logo, R.drawable.ic_nav_homepage);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

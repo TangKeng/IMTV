@@ -135,6 +135,7 @@ dependencies {
     implementation "io.github.peerless2012:ass-kt:0.5.1"
     implementation "org.jetbrains.kotlin:kotlin-stdlib:2.2.0"
     implementation libs.appcompat
+    implementation libs.constraintlayout
     implementation libs.lifecycle.service
     implementation libs.media
     implementation libs.palette

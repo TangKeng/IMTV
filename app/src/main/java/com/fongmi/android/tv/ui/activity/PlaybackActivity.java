@@ -791,7 +791,13 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         restoreDebugView();
     }
 
+    /** 是否在每次起播时恢复解码浮层；mobile 端覆盖为 false，避免调试信息常驻遮挡画面。 */
+    protected boolean shouldRestoreDebugView() {
+        return true;
+    }
+
     private void restoreDebugView() {
+        if (!shouldRestoreDebugView()) return;
         if (PlayerSetting.isDebug() && !getPlayerView().isDebugViewVisible()) getPlayerView().toggleDebugView();
     }
 

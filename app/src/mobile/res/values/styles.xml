@@ -1,11 +1,35 @@
 <resources>
 
-    <style name="Theme.Base" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
+    <!-- 纸感片单主题：Material3 浅色为底，覆盖为暖白纸感 + 墨黑 + 朱砂红 -->
+    <style name="Theme.Base" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:windowBackground">@color/app_background</item>
         <item name="android:colorBackground">@color/app_background</item>
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+
+        <!-- Material3 色板映射：把主色/表面/文字统一到纸感色板 -->
+        <item name="colorPrimary">@color/paper_vermilion</item>
+        <item name="colorOnPrimary">@color/paper_surface</item>
+        <item name="colorPrimaryContainer">@color/paper_surface_2</item>
+        <item name="colorOnPrimaryContainer">@color/paper_vermilion_dark</item>
+        <item name="colorSecondary">@color/paper_ink_soft</item>
+        <item name="colorOnSecondary">@color/paper_surface</item>
+        <item name="colorSecondaryContainer">@color/paper_surface_2</item>
+        <item name="colorOnSecondaryContainer">@color/paper_ink</item>
+        <item name="colorSurface">@color/paper_surface</item>
+        <item name="colorOnSurface">@color/paper_ink</item>
+        <item name="colorSurfaceVariant">@color/paper_surface_2</item>
+        <item name="colorOnSurfaceVariant">@color/paper_ink_soft</item>
+        <!-- 弹窗 / BottomSheet 容器也走纸感色板，避免出现偏粉的系统默认底色 -->
+        <item name="colorSurfaceContainerLowest">@color/paper_surface</item>
+        <item name="colorSurfaceContainerLow">@color/paper_surface</item>
+        <item name="colorSurfaceContainer">@color/paper_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/paper_surface_2</item>
+        <item name="colorSurfaceContainerHighest">@color/paper_surface_2</item>
+        <item name="colorOutline">@color/paper_line</item>
+        <item name="colorOutlineVariant">@color/paper_line</item>
+        <item name="colorError">@color/paper_vermilion</item>
     </style>
 
     <style name="Theme.Splash" parent="Theme.SplashScreen">
@@ -25,15 +49,27 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:textColor">@color/yellow</item>
+        <item name="android:textColor">@color/paper_vermilion</item>
         <item name="android:textSize">14sp</item>
         <item name="android:padding">8dp</item>
     </style>
 
+    <!-- 播放器快捷操作：语义图标按钮，白色描边在黑色播放器遮罩上清晰可见 -->
+    <style name="ControlIcon">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:padding">8dp</item>
+        <!-- 统一白色，覆盖部分图标自身的 colorControlNormal 深色 tint（如 decoder/reset/parse） -->
+        <item name="android:tint">@color/white</item>
+    </style>
+
+    <!-- 标题字体：与设置项文本统一为系统默认无衬线字体，仅靠字号/颜色区分层级 -->
     <style name="ToolbarTextAppearance" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textSize">20sp</item>
-        <item name="android:textColor">@color/white</item>
-        <item name="titleTextColor">@color/white</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
     </style>
 
     <style name="MpvScriptItem">

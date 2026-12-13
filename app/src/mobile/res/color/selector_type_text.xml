@@ -2,20 +2,19 @@
 <!--
   分类导航条 / 筛选子项共用的文字色（mobile），与 selector_type_chip_bg 状态表一一对应：
 
-    禁用                  → 40% 透明白；
-    当前页 + 聚焦/悬停    → 纯黑（纯白底 + 白描边上）；
-    当前页 + 未聚焦       → 纯黑（60% 透明白底上）；
-    其余                  → 纯白（#1D1F23 底上）。
+    禁用                  → 40% 透明墨色；
+    当前页 + 聚焦/悬停    → 纸白（朱砂深底上）；
+    当前页 + 未聚焦       → 纸白（朱砂底上）；
+    其余                  → 墨黑（浅灰底上）。
 
   顺序不可调换：禁用项最先，两条 state_selected 排在通用焦点项之前。
-  原 @color/selector_text 走主题属性，被其它选中态控件共用，故保持独立。
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <item android:color="@color/white_40" android:state_enabled="false" />
-    <item android:color="@color/black" android:state_focused="true" android:state_selected="true" />
-    <item android:color="@color/black" android:state_hovered="true" android:state_selected="true" />
-    <item android:color="@color/black" android:state_selected="true" />
-    <item android:color="@color/white" />
+    <item android:color="@color/paper_ink_faint" android:state_enabled="false" />
+    <item android:color="@color/paper_surface" android:state_focused="true" android:state_selected="true" />
+    <item android:color="@color/paper_surface" android:state_hovered="true" android:state_selected="true" />
+    <item android:color="@color/paper_surface" android:state_selected="true" />
+    <item android:color="@color/paper_ink" />
 
 </selector>

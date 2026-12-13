@@ -169,4 +169,16 @@
     <string name="vod_group_apply_invalid">This group is incomplete, please edit it first</string>
     <string name="vod_group_switch_title">Switch VOD address</string>
     <string name="vod_group_empty_hint">No VOD groups yet. Add one in Settings first.</string>
+    <string name="home_hero_tag">IMTV PICK</string>
+    <string name="home_hero_play">Play now</string>
+    <string name="home_section_hot">Trending</string>
+    <string name="home_section_more">More ›</string>
+    <string name="vod_group_home_tag">Home · %1$s</string>
+    <string name="vod_group_parse_tag">Parse · %1$s</string>
+    <string name="vod_group_in_use">IN USE</string>
+    <string name="vod_group_current_hint">Current VOD address</string>
+    <string name="setting_group_content">CONTENT</string>
+    <string name="setting_group_general">GENERAL</string>
+    <string name="setting_group_about">ABOUT</string>
+    <string name="setting_group_data">DATA MANAGEMENT</string>
 </resources>

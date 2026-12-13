@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.fragment.app.FragmentActivity;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.offline.Download;
@@ -17,6 +18,7 @@ import com.fongmi.android.tv.databinding.DialogCompletedEpisodeBinding;
 import com.fongmi.android.tv.download.VodDownload;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
@@ -32,6 +34,7 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
     private DialogCompletedEpisodeBinding binding;
     private VodDownload.Group group;
     private final List<Download> done = new ArrayList<>();
+    private boolean editing;
 
     public static CompletedEpisodeDialog create(VodDownload.Group group) {
         CompletedEpisodeDialog dialog = new CompletedEpisodeDialog();
@@ -60,17 +63,6 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
         binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), 6));
         binding.recycler.setAdapter(new Adapter());
         binding.count.setText(String.valueOf(done.size()));
-        String name = group.title.isEmpty() ? getString(R.string.download_episodes_total, group.episodeTotal()) : group.title;
-        setTabs(name);
-    }
-
-    private void setTabs(String name) {
-        int pages = Math.max(1, (int) Math.ceil(done.size() * 1f / PAGE_SIZE));
-        for (int i = 0; i < pages; i++) {
-            int start = i * PAGE_SIZE + 1;
-            int end = Math.min((i + 1) * PAGE_SIZE, done.size());
-            binding.tabs.addTab(binding.tabs.newTab().setText(getString(R.string.episode_range, start, end)));
-        }
         binding.tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -85,11 +77,46 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
             public void onTabReselected(TabLayout.Tab tab) {
             }
         });
+        rebuildTabs();
+    }
+
+    /** 按当前已完成集数重建分页标签；删除集数后需重新计算页码范围。 */
+    private void rebuildTabs() {
+        binding.tabs.removeAllTabs();
+        int pages = Math.max(1, (int) Math.ceil(done.size() * 1f / PAGE_SIZE));
+        for (int i = 0; i < pages; i++) {
+            int start = i * PAGE_SIZE + 1;
+            int end = Math.min((i + 1) * PAGE_SIZE, done.size());
+            binding.tabs.addTab(binding.tabs.newTab().setText(getString(R.string.episode_range, start, end)));
+        }
     }
 
     @Override
     protected void initEvent() {
         binding.collapse.setOnClickListener(v -> dismiss());
+        binding.edit.setOnClickListener(v -> toggleEdit());
+    }
+
+    private void toggleEdit() {
+        editing = !editing;
+        binding.edit.setText(editing ? R.string.download_done : R.string.download_edit);
+        binding.recycler.getAdapter().notifyDataSetChanged();
+    }
+
+    /** 编辑态下单集删除：复用全局删除确认文案，删除后同步内存列表、分页与计数。 */
+    private void confirmDelete(Download item) {
+        String name = VodDownload.meta(item.request.data).episodeName;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setMessage(getString(R.string.download_delete_one_confirm, name))
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    VodDownload.get().remove(item.request.id);
+                    done.remove(item);
+                    binding.count.setText(String.valueOf(done.size()));
+                    binding.recycler.getAdapter().notifyDataSetChanged();
+                    rebuildTabs();
+                    if (done.isEmpty()) dismiss();
+                }).show();
     }
 
     private int number(String episodeName) {
@@ -122,7 +149,11 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
             Download item = done.get(position);
             String episodeName = VodDownload.meta(item.request.data).episodeName;
             holder.text.setText(String.valueOf(number(episodeName) == Integer.MAX_VALUE ? position + 1 : number(episodeName)));
-            holder.itemView.setOnClickListener(v -> play(item));
+            holder.delete.setVisibility(editing ? View.VISIBLE : View.GONE);
+            holder.delete.setOnClickListener(v -> confirmDelete(item));
+            holder.itemView.setOnClickListener(v -> {
+                if (!editing) play(item);
+            });
         }
 
         @Override
@@ -132,10 +163,12 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
 
         class Holder extends androidx.recyclerview.widget.RecyclerView.ViewHolder {
             final com.google.android.material.textview.MaterialTextView text;
+            final AppCompatImageButton delete;
 
             Holder(@NonNull View itemView) {
                 super(itemView);
                 text = itemView.findViewById(R.id.text);
+                delete = itemView.findViewById(R.id.delete);
             }
         }
     }

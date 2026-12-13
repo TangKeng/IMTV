@@ -12,7 +12,7 @@
         android:layout_height="?attr/actionBarSize"
         app:contentInsetEnd="16dp"
         app:titleTextAppearance="@style/ToolbarTextAppearance"
-        app:navigationIconTint="@android:color/white"/>
+        app:navigationIconTint="?attr/colorOnSurface"/>
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container"

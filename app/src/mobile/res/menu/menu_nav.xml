@@ -3,7 +3,7 @@
 
     <item
         android:id="@+id/vod"
-        android:icon="@drawable/ic_nav_vod"
+        android:icon="@drawable/ic_nav_homepage"
         android:title="@string/nav_vod"
         android:visible="false" />
 

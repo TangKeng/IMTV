@@ -113,7 +113,6 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.player.setOnClickListener(this::onPlayer);
         // 模块管理入口已按产品要求隐藏（布局中 visibility="gone"），模块面板代码保留
-        mBinding.danmaku.setOnClickListener(this::onDanmaku);
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
         mBinding.incognito.setOnClickListener(this::setIncognito);
@@ -165,10 +164,6 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
 
     private void onModule(View view) {
         getRoot().change(6);
-    }
-
-    private void onDanmaku(View view) {
-        getRoot().change(3);
     }
 
     private void onThemeColor(View view) {

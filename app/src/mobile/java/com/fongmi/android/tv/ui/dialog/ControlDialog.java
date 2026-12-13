@@ -62,8 +62,8 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
 
     @Override
     protected void initView() {
-        binding.ending.setText(parent.control.action.ending.getText());
-        binding.opening.setText(parent.control.action.opening.getText());
+        syncText(binding.ending, parent.control.action.ending);
+        syncText(binding.opening, parent.control.action.opening);
         binding.repeat.setSelected(parent.control.action.repeat.isSelected());
         binding.timer.setSelected(Timer.get().isRunning());
         SpeedSetting.setup(binding.speed);
@@ -109,20 +109,30 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         binding.parse.setAdapter(new ParseAdapter(this));
     }
 
-    private void active(View view, TextView target) {
+    private void active(View view, View target) {
         target.performClick();
         view.setSelected(target.isSelected());
     }
 
-    private void click(TextView view, TextView target) {
+    private void click(TextView view, View target) {
         target.performClick();
-        view.setText(target.getText());
+        syncText(view, target);
     }
 
-    private boolean longClick(TextView view, TextView target) {
+    private boolean longClick(TextView view, View target) {
         target.performLongClick();
-        view.setText(target.getText());
+        syncText(view, target);
         return true;
+    }
+
+    /** 快捷栏已图标化，状态值存于 contentDescription，浮层按「标签 值」格式取最后一段显示。 */
+    private void syncText(TextView view, View target) {
+        CharSequence description = target.getContentDescription();
+        if (description == null) return;
+        String text = description.toString();
+        int space = text.lastIndexOf(' ');
+        if (space > 0 && space < text.length() - 1) text = text.substring(space + 1);
+        view.setText(text);
     }
 
     private void dismiss(View view) {
@@ -132,7 +142,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
 
     public void setPlayer() {
         SliderUtil.setValue(binding.speed, player.getSpeed());
-        binding.player.setText(parent.control.action.player.getText());
+        syncText(binding.player, parent.control.action.player);
         binding.danmaku.setVisibility(parent.control.action.danmaku.getVisibility());
     }
 

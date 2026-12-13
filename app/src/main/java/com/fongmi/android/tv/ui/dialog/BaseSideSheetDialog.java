@@ -57,10 +57,24 @@ public abstract class BaseSideSheetDialog extends AppCompatDialogFragment {
     @Override
     public void onStart() {
         super.onStart();
-        FrameLayout sheet = getDialog().findViewById(com.google.android.material.R.id.m3_side_sheet);
+        applyWidth();
+    }
+
+    /** 按文本所需的宽度设置抽屉；行为在布局后可能重设宽度，故布局完成再应用一次。 */
+    private void applyWidth() {
+        FrameLayout sheet = getDialog() == null ? null : getDialog().findViewById(com.google.android.material.R.id.m3_side_sheet);
         if (sheet == null) return;
+        final int width = getWidth();
         ViewGroup.LayoutParams params = sheet.getLayoutParams();
-        params.width = getWidth();
+        params.width = width;
         sheet.setLayoutParams(params);
+        sheet.post(() -> {
+            if (!isResumed() || getDialog() == null) return;
+            ViewGroup.LayoutParams lp = sheet.getLayoutParams();
+            if (lp.width != width) {
+                lp.width = width;
+                sheet.setLayoutParams(lp);
+            }
+        });
     }
 }

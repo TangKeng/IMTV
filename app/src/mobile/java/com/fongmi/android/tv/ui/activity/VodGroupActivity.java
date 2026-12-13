@@ -75,7 +75,9 @@ public class VodGroupActivity extends BaseActivity implements VodGroupAdapter.Li
     }
 
     private void refresh() {
-        mAdapter.setItems(VodGroupSetting.getAll(), VodConfig.getUrl());
+        java.util.List<VodGroup> groups = VodGroupSetting.getAll();
+        String currentUrl = VodConfig.getUrl();
+        mAdapter.setItems(groups, currentUrl);
         mBinding.empty.setVisibility(mAdapter.isEmpty() ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 

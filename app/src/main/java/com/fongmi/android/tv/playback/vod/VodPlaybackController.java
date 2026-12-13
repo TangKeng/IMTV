@@ -40,6 +40,10 @@ public class VodPlaybackController {
     private History lastHistory;
     private SkipSegment activeSkip;
     private boolean manualEndingTriggered;
+    /** 详情恢复期间是否抑制自动起播；只在 restoreDetail() 调用栈内为 true，不影响用户后续手动选集。 */
+    private boolean autoPlayGate;
+    /** 被抑制的自动起播请求，待用户点击剧照层后由 playDeferred() 真正发起。 */
+    private VodPlayRequest deferredRequest;
 
     public VodPlaybackController(VodPlaybackHost host, VodDataSource dataSource, VodPlaybackState state) {
         this.host = host;
@@ -55,6 +59,26 @@ public class VodPlaybackController {
         preloader.clear();
         state.reset();
         clearSkipState();
+        clearDeferred();
+    }
+
+    private void clearDeferred() {
+        autoPlayGate = false;
+        deferredRequest = null;
+        host.showPlayGate(false);
+    }
+
+    /**
+     * 用户在剧照点击层触发播放。仅在有被抑制的自动起播请求时真正起播，避免重复请求。
+     */
+    public void playDeferred() {
+        VodPlayRequest request = deferredRequest;
+        deferredRequest = null;
+        host.showPlayGate(false);
+        if (request == null || host.isHostFinishing()) return;
+        state.setPendingRequest(request);
+        dataSource.playerContent(request);
+        host.onPlaybackRequested();
     }
 
     private void clearSkipState() {
@@ -688,12 +712,24 @@ public class VodPlaybackController {
     }
 
     private void restoreDetail(VodPlayRequest activeRequest, History history) {
-        if (!host.getVodPlayId().isEmpty()) requestPlayId(history);
-        else if (restorePlaybackSelection(activeRequest)) publishPlaybackMetadata(state.getEpisode());
-        else if (host.getVodMark().isEmpty() && SourceUrl.isResolved(history.getEpisodeUrl())) requestSavedEpisode(history);
-        else selectFlag(history.getFlag(), true);
-        if (history.isRevSort()) reverseEpisode(true);
-        if (state.getPlayingRequest() != null && !host.hasPlaybackSession()) requestSelectedEpisode();
+        // 仅详情恢复期间置位：自动播放关闭且为在线流播时，先完成选集与渲染，把起播暂存起来等用户点击剧照。
+        boolean suppress = !host.isAutoPlayEnabled();
+        autoPlayGate = suppress;
+        try {
+            if (!host.getVodPlayId().isEmpty()) requestPlayId(history);
+            else if (restorePlaybackSelection(activeRequest)) publishPlaybackMetadata(state.getEpisode());
+            else if (host.getVodMark().isEmpty() && SourceUrl.isResolved(history.getEpisodeUrl())) requestSavedEpisode(history);
+            else selectFlag(history.getFlag(), true);
+            if (history.isRevSort()) reverseEpisode(true);
+            if (state.getPlayingRequest() != null && !host.hasPlaybackSession()) requestSelectedEpisode();
+        } finally {
+            autoPlayGate = false;
+        }
+        if (suppress && state.hasEpisode()) {
+            // 新剧集首次进入不会触发 requestPlayer，兜底构造指向当前选中集的待播请求。
+            if (deferredRequest == null) deferredRequest = VodPlayRequest.create(host.getVodKey(), state.getFlag(), state.getEpisode(), state.isBuiltin(), state.getQualityPosition(), C.TIME_UNSET);
+            host.showPlayGate(true);
+        }
     }
 
     private void requestSavedEpisode(History history) {
@@ -751,6 +787,11 @@ public class VodPlaybackController {
         VodPlayRequest request = VodPlayRequest.create(host.getVodKey(), flag, episode, state.isBuiltin(), state.getQualityPosition(), startPositionMs);
         state.setPendingRequest(request);
         publishPlaybackMetadata(episode);
+        if (autoPlayGate) {
+            // 详情恢复期间抑制自动起播：暂存请求，待用户点击剧照层后 playDeferred() 发起。
+            deferredRequest = request;
+            return;
+        }
         dataSource.playerContent(request);
         host.onPlaybackRequested();
     }

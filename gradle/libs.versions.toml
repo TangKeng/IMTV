@@ -9,6 +9,7 @@ buildTools = "37.0.0"
 annotation = "1.11.0"
 appcompat = "1.8.0"
 composeBom = "2026.09.00"
+constraintlayout = "2.2.1"
 kotlin = "2.2.0"
 biometric = "1.1.0"
 desugar = "2.1.5"
@@ -64,6 +65,7 @@ compose-foundation = { group = "androidx.compose.foundation", name = "foundation
 compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
 compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 desugar = { group = "com.android.tools", name = "desugar_jdk_libs_nio", version.ref = "desugar" }
 leanback = { group = "androidx.leanback", name = "leanback", version.ref = "leanback" }
 lifecycle-service = { group = "androidx.lifecycle", name = "lifecycle-service", version.ref = "lifecycleService" }
