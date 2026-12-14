@@ -101,14 +101,6 @@ jobs:
           done
           # 资产名由 AbiApkPackaging 直接产出（<flavor>-<abi>.apk），无需重命名。
 
-      - name: Package symbol mappings as release assets
-        run: |
-          set -e
-          mkdir -p release-apks/mapping
-          gzip -9 -c app/build/outputs/mapping/mobileRelease/mapping.txt > release-apks/mapping/mobile-mapping.txt.gz
-          gzip -9 -c app/build/outputs/mapping/leanbackRelease/mapping.txt > release-apks/mapping/leanback-mapping.txt.gz
-          ls -l release-apks/mapping
-
       - name: Prepare Release notes
         run: |
           body=$(git log -1 --format=%b)
@@ -136,8 +128,6 @@ jobs:
             release-apks/mobile/mobile-armeabi_v7a.apk
             release-apks/leanback/leanback-arm64_v8a.apk
             release-apks/leanback/leanback-armeabi_v7a.apk
-            release-apks/mapping/mobile-mapping.txt.gz
-            release-apks/mapping/leanback-mapping.txt.gz
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
