@@ -1,4 +1,4 @@
-name: Build & Release (leanback)
+name: Build & Release (mobile + leanback)
 
 on:
   repository_dispatch:
@@ -78,46 +78,35 @@ jobs:
           echo "version_name=${UPSTREAM_VERSION}.NewTV2.${DATE}.${TIME}" >> "$GITHUB_OUTPUT"
           echo "version_code=$(( $(date +%s) - 1700000000 ))" >> "$GITHUB_OUTPUT"
 
-      - name: Build leanback release APK (stock + coexist)
+      - name: Build mobile + leanback release APK
         working-directory: source
         run: |
           chmod +x gradlew
           COMMON_ARGS="--no-configuration-cache --no-daemon --stacktrace"
-          # 默认包：applicationId 为 com.husir.android.tv，资产名沿用历史 leanback-*.apk。
-          ./gradlew :app:assembleLeanbackRelease \
-            -PappVersionName="${{ steps.ver.outputs.version_name }}" \
-            -PappVersionCode="${{ steps.ver.outputs.version_code }}" \
-            $COMMON_ARGS
-          mkdir -p release-apks/stock
-          cp app/build/outputs/apk/leanback/release/*.apk release-apks/stock/
-          # 共存版：仅改设备标识，资产名加 newtv2- 前缀隔离更新。
-          ./gradlew :app:assembleLeanbackRelease \
-            -PappApplicationId=com.ctowl2018.android.newtv2 \
-            -PappVersionName="${{ steps.ver.outputs.version_name }}" \
-            -PappVersionCode="${{ steps.ver.outputs.version_code }}" \
-            $COMMON_ARGS
-          mkdir -p release-apks/coexist
-          cp app/build/outputs/apk/leanback/release/*.apk release-apks/coexist/
-          echo "=== stock ==="; ls -l release-apks/stock
-          echo "=== coexist ==="; ls -l release-apks/coexist
+          VERSION_ARGS="-PappVersionName=${{ steps.ver.outputs.version_name }} -PappVersionCode=${{ steps.ver.outputs.version_code }}"
+          # 手机版：applicationId com.husir.mobile.video，资产名 mobile-*.apk。
+          ./gradlew :app:assembleMobileRelease $VERSION_ARGS $COMMON_ARGS
+          mkdir -p release-apks/mobile
+          cp app/build/outputs/apk/mobile/release/*.apk release-apks/mobile/
+          # TV 版：applicationId com.husir.tv.video，资产名 leanback-*.apk。
+          ./gradlew :app:assembleLeanbackRelease $VERSION_ARGS $COMMON_ARGS
+          mkdir -p release-apks/leanback
+          cp app/build/outputs/apk/leanback/release/*.apk release-apks/leanback/
+          echo "=== mobile ==="; ls -l release-apks/mobile
+          echo "=== leanback ==="; ls -l release-apks/leanback
 
-      - name: Prepare APKs for updater
+      - name: Verify APK names for updater
         working-directory: source
         run: |
-          prepare() {
-            dir="$1" prefix="$2"
-            cd "$dir"
-            shopt -s nullglob
-            for target in arm64_v8a armeabi_v7a; do
-              cand=$(ls *"${target}"*.apk 2>/dev/null | head -1)
-              if [ -n "$cand" ] && [ "$cand" != "${prefix}leanback-${target}.apk" ]; then
-                mv -f "$cand" "${prefix}leanback-${target}.apk"
-              fi
+          set -e
+          for flavor in mobile leanback; do
+            for abi in arm64_v8a armeabi_v7a; do
+              test -f "release-apks/${flavor}/${flavor}-${abi}.apk" || {
+                echo "missing release-apks/${flavor}/${flavor}-${abi}.apk"; exit 1;
+              }
             done
-            ls -l
-          }
-          prepare "$GITHUB_WORKSPACE/source/release-apks/stock" ""
-          prepare "$GITHUB_WORKSPACE/source/release-apks/coexist" "newtv2-"
+          done
+          # 资产名由 AbiApkPackaging 直接产出（<flavor>-<abi>.apk），无需重命名。
 
       - name: Archive symbol index
         env:
@@ -197,11 +186,16 @@ jobs:
           body=$(git log -1 --format=%b)
           if [ -z "$body" ]; then body=$(git log -1 --format=%B); fi
           {
-            echo "Automated leanback (TV) release built from http://github.com/ctowl2018/NewTV2"
+            echo "Automated mobile + TV release built from http://github.com/ctowl2018/NewTV2"
             echo ""
+            echo "# 手機版 "
+            echo "$body"
+            echo ""
+            echo "# 電視版 "
             echo "$body"
           } > "$GITHUB_WORKSPACE/release_notes.md"
-          # 刻意不 cat：Release notes 由提交说明生成，提交说明只写功能层
+          # 刻意不 cat：Release notes 由提交说明生成，提交说明只写功能层；
+          # 分段标题供应用内更新器按 flavor 提取对应端说明。
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -210,10 +204,10 @@ jobs:
           name: NewTV2 v${{ steps.ver.outputs.version_name }}
           body_path: release_notes.md
           files: |
-            source/release-apks/stock/leanback-arm64_v8a.apk
-            source/release-apks/stock/leanback-armeabi_v7a.apk
-            source/release-apks/coexist/newtv2-leanback-arm64_v8a.apk
-            source/release-apks/coexist/newtv2-leanback-armeabi_v7a.apk
+            source/release-apks/mobile/mobile-arm64_v8a.apk
+            source/release-apks/mobile/mobile-armeabi_v7a.apk
+            source/release-apks/leanback/leanback-arm64_v8a.apk
+            source/release-apks/leanback/leanback-armeabi_v7a.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

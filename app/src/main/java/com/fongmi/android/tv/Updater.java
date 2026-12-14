@@ -137,9 +137,9 @@ public class Updater {
     private void checkRelease() {
         try {
             String abi = PackageAbi.get().replace('-', '_');
-            // 共存版（com.ctowl2018.android.newtv2）用独立资产名，避免与默认包
-            // 在同一 Release 里互相抓错安装包；默认包前缀为空，文件名与历史版本保持一致。
-            String filename = BuildConfig.UPDATE_ASSET_PREFIX + BuildConfig.FLAVOR + "-" + abi + ".apk";
+            // TV 版与手机版包名不同、天然共存，更新资产按 flavor 区分即可：
+            // leanback-arm64_v8a.apk / mobile-arm64_v8a.apk，无需额外的共存前缀。
+            String filename = BuildConfig.FLAVOR + "-" + abi + ".apk";
             JSONObject release = Github.getUpdate(new JSONArray(OkHttp.string(Github.getReleases())), BuildConfig.VERSION_NAME, filename);
             if (release == null) {
                 App.post(() -> checking = false);
