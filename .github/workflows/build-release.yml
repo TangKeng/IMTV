@@ -1,15 +1,25 @@
-name: Build & Release (mobile + leanback)
+name: Build & Release
 
 on:
   repository_dispatch:
     types: [build-release]
   workflow_dispatch:
+    inputs:
+      target:
+        description: '发布目标：all=手机+电视，mobile=仅手机，leanback=仅电视'
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - mobile
+          - leanback
 
 permissions:
   contents: write
 
 concurrency:
-  group: release
+  group: release-${{ github.event.inputs.target || github.event.client_payload.target || 'all' }}
   cancel-in-progress: true
 
 jobs:
@@ -73,7 +83,26 @@ jobs:
           echo "version_name=${UPSTREAM_VERSION}.IMTV.${DATE}.${TIME}" >> "$GITHUB_OUTPUT"
           echo "version_code=$(( $(date +%s) - 1700000000 ))" >> "$GITHUB_OUTPUT"
 
-      - name: Build mobile + leanback release APK
+      - name: Resolve target flavors
+        id: target
+        env:
+          DISPATCH_TARGET: ${{ github.event.inputs.target }}
+          PAYLOAD_TARGET: ${{ github.event.client_payload.target }}
+        run: |
+          set -e
+          TARGET="${DISPATCH_TARGET:-${PAYLOAD_TARGET:-all}}"
+          case "$TARGET" in
+            all)       MOBILE=true;  LEANBACK=true ;;
+            mobile)    MOBILE=true;  LEANBACK=false ;;
+            leanback)  MOBILE=false; LEANBACK=true ;;
+            *) echo "Invalid target: $TARGET (expected all|mobile|leanback)" >&2; exit 1 ;;
+          esac
+          echo "target=$TARGET"
+          echo "mobile=$MOBILE" >> "$GITHUB_OUTPUT"
+          echo "leanback=$LEANBACK" >> "$GITHUB_OUTPUT"
+
+      - name: Build mobile release APK
+        if: steps.target.outputs.mobile == 'true'
         run: |
           chmod +x gradlew
           COMMON_ARGS="--no-configuration-cache --no-daemon --stacktrace"
@@ -82,17 +111,26 @@ jobs:
           ./gradlew :app:assembleMobileRelease $VERSION_ARGS $COMMON_ARGS
           mkdir -p release-apks/mobile
           cp app/build/outputs/apk/mobile/release/*.apk release-apks/mobile/
+          ls -l release-apks/mobile
+
+      - name: Build leanback release APK
+        if: steps.target.outputs.leanback == 'true'
+        run: |
+          chmod +x gradlew
+          COMMON_ARGS="--no-configuration-cache --no-daemon --stacktrace"
+          VERSION_ARGS="-PappVersionName=${{ steps.ver.outputs.version_name }} -PappVersionCode=${{ steps.ver.outputs.version_code }}"
           # TV 版：applicationId com.husir.tv.video，资产名 leanback-*.apk。
           ./gradlew :app:assembleLeanbackRelease $VERSION_ARGS $COMMON_ARGS
           mkdir -p release-apks/leanback
           cp app/build/outputs/apk/leanback/release/*.apk release-apks/leanback/
-          echo "=== mobile ==="; ls -l release-apks/mobile
-          echo "=== leanback ==="; ls -l release-apks/leanback
+          ls -l release-apks/leanback
 
       - name: Verify APK names for updater
         run: |
           set -e
-          for flavor in mobile leanback; do
+          if [ "${{ steps.target.outputs.mobile }}" = "true" ]; then flavors="mobile"; else flavors=""; fi
+          if [ "${{ steps.target.outputs.leanback }}" = "true" ]; then flavors="$flavors leanback"; fi
+          for flavor in $flavors; do
             for abi in arm64_v8a armeabi_v7a; do
               test -f "release-apks/${flavor}/${flavor}-${abi}.apk" || {
                 echo "missing release-apks/${flavor}/${flavor}-${abi}.apk"; exit 1;
@@ -106,16 +144,21 @@ jobs:
           body=$(git log -1 --format=%b)
           if [ -z "$body" ]; then body=$(git log -1 --format=%B); fi
           {
-            echo "Automated mobile + TV release built from https://github.com/TangKeng/IMTV"
+            echo "Automated release built from https://github.com/TangKeng/IMTV"
             echo ""
-            echo "# 手機版 "
-            echo "$body"
-            echo ""
-            echo "# 電視版 "
-            echo "$body"
+            if [ "${{ steps.target.outputs.mobile }}" = "true" ]; then
+              echo "# 手機版 "
+              echo "$body"
+              echo ""
+            fi
+            if [ "${{ steps.target.outputs.leanback }}" = "true" ]; then
+              echo "# 電視版 "
+              echo "$body"
+              echo ""
+            fi
           } > "$GITHUB_WORKSPACE/release_notes.md"
           # 刻意不 cat：Release notes 由提交说明生成，提交说明只写功能层；
-          # 分段标题供应用内更新器按 flavor 提取对应端说明。
+          # 分段标题供应用内更新器按 flavor 提取对应端说明，单端发布只写对应段。
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -123,11 +166,7 @@ jobs:
           tag_name: v${{ steps.ver.outputs.version_name }}
           name: IMTV v${{ steps.ver.outputs.version_name }}
           body_path: release_notes.md
-          files: |
-            release-apks/mobile/mobile-arm64_v8a.apk
-            release-apks/mobile/mobile-armeabi_v7a.apk
-            release-apks/leanback/leanback-arm64_v8a.apk
-            release-apks/leanback/leanback-armeabi_v7a.apk
+          files: release-apks/*/*.apk
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -133,8 +133,9 @@
 
 ## 构建与发布
 
-- **触发方式**：在 GitHub Actions 页面手动运行（workflow_dispatch），或通过 `repository_dispatch` 的 `build-release` 事件触发；**不是** push 自动发布。
-- **构建产物**：CI 每次同时构建手机版与电视版，各产出 `arm64-v8a`、`armeabi-v7a` 两个架构的 APK。
+- **触发方式**：在 GitHub Actions 页面手动运行（workflow_dispatch），或通过 `repository_dispatch` 的 `build-release` 事件触发；**不是** push 自动发布。手动运行时可用 `target` 参数选择发布范围。
+- **发布目标**：`all`（默认，手机 + 电视）、`mobile`（仅手机版）、`leanback`（仅电视版）三选一，只构建并发布所选端的 APK；`repository_dispatch` 可在 `client_payload` 里带 `target` 字段。
+- **构建产物**：按目标各产出 `arm64-v8a`、`armeabi-v7a` 两个架构的 APK。
 - **版本号**：`<上游版本>.IMTV.<日期>.<时间>`，CI 按北京时间生成，便于区分构建批次。
 - **签名**：`keystore/release.jks` 配合仓库 Secrets 中的签名密码，本地 `local.properties` 需提供同名键。
 - **符号表**：两份 mapping.txt 经 gzip 后作为 Release 资产随包上传，便于崩溃栈还原。
