@@ -5,7 +5,7 @@ import org.json.JSONObject;
 
 public class Github {
 
-    private static final String REPO = "ctowl2018/NewTV2";
+    private static final String REPO = "TangKeng/IMTV";
 
     public static String getReleases() {
         return "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
@@ -32,7 +32,8 @@ public class Github {
     /**
      * 解析版本号，兼容两种格式：
      *  - 纯语义版本：x.y.z
-     *  - NewTV2 自编译版本：<上游版本>.NewTV2.<YYYYMMDD>.<HHMMSS>
+     *  - IMTV 自编译版本：<上游版本>.IMTV.<YYYYMMDD>.<HHMMSS>
+     * 兼容历史 tag 中的 NewTV2 标识（同一仓库可能同时存在旧版 Release）。
      * 比较优先级：先比语义版本三段，再比时间戳（日期+时间，秒级，单调递增）。
      */
     private static Ver parseVersion(String tag) {
@@ -45,7 +46,7 @@ public class Github {
             semver[i] = Integer.parseInt(parts[i]);
         }
         long stamp = 0;
-        if (parts.length >= 6 && "NewTV2".equals(parts[3]) && parts[4].matches("[0-9]{8}") && parts[5].matches("[0-9]{6}")) {
+        if (parts.length >= 6 && ("IMTV".equals(parts[3]) || "NewTV2".equals(parts[3])) && parts[4].matches("[0-9]{8}") && parts[5].matches("[0-9]{6}")) {
             try {
                 stamp = (long) Integer.parseInt(parts[4]) * 1_000_000L + Integer.parseInt(parts[5]);
             } catch (NumberFormatException ignored) {

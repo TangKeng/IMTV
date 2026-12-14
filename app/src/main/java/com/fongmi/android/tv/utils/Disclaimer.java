@@ -28,7 +28,6 @@ public final class Disclaimer {
         if (onAgree != null) pending = onAgree;
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         if (Setting.isDiagAccepted()) {
-            Diag.ping(activity);
             drain();
             return;
         }
@@ -60,7 +59,6 @@ public final class Disclaimer {
         binding.declarationAgree.setOnClickListener(view -> {
             Setting.putDiagAccepted(true);
             dialog.dismiss();
-            Diag.ping(activity);
             drain();
         });
         binding.declarationDecline.setOnClickListener(view -> {

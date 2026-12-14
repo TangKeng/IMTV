@@ -22,14 +22,10 @@ jobs:
           echo "::add-mask::${{ secrets.SIGN_KEY_PASSWORD }}"
           echo "::add-mask::${{ secrets.SIGN_STORE_PASSWORD }}"
 
-      - name: Checkout private source (read-only deploy key)
+      - name: Checkout source
         uses: actions/checkout@v4
         with:
-          repository: ctowl2018/NewTV2-P
-          ref: main
-          ssh-key: ${{ secrets.CHECKOUT_DEPLOY_KEY }}
           persist-credentials: false
-          path: source
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -57,11 +53,10 @@ jobs:
           SIGN_KEY_PASSWORD: ${{ secrets.SIGN_KEY_PASSWORD }}
           SIGN_STORE_PASSWORD: ${{ secrets.SIGN_STORE_PASSWORD }}
         run: |
-          cd "$GITHUB_WORKSPACE/source"
           {
             echo "sdk.dir=$ANDROID_HOME"
             echo "cmake.dir=$ANDROID_HOME/cmake/3.22.1"
-            echo "storeFile=$GITHUB_WORKSPACE/source/keystore/release.jks"
+            echo "storeFile=$GITHUB_WORKSPACE/keystore/release.jks"
             echo "keyAlias=$SIGN_KEY_ALIAS"
             echo "keyPassword=$SIGN_KEY_PASSWORD"
             echo "storePassword=$SIGN_STORE_PASSWORD"
@@ -75,11 +70,10 @@ jobs:
         run: |
           DATE=$(date -d '8 hours' +%Y%m%d)
           TIME=$(date -d '8 hours' +%H%M%S)
-          echo "version_name=${UPSTREAM_VERSION}.NewTV2.${DATE}.${TIME}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${UPSTREAM_VERSION}.IMTV.${DATE}.${TIME}" >> "$GITHUB_OUTPUT"
           echo "version_code=$(( $(date +%s) - 1700000000 ))" >> "$GITHUB_OUTPUT"
 
       - name: Build mobile + leanback release APK
-        working-directory: source
         run: |
           chmod +x gradlew
           COMMON_ARGS="--no-configuration-cache --no-daemon --stacktrace"
@@ -96,7 +90,6 @@ jobs:
           echo "=== leanback ==="; ls -l release-apks/leanback
 
       - name: Verify APK names for updater
-        working-directory: source
         run: |
           set -e
           for flavor in mobile leanback; do
@@ -108,85 +101,20 @@ jobs:
           done
           # 资产名由 AbiApkPackaging 直接产出（<flavor>-<abi>.apk），无需重命名。
 
-      - name: Archive symbol index
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+      - name: Package symbol mappings as release assets
         run: |
           set -e
-          cd "$GITHUB_WORKSPACE/source"
-          python3 .github/scripts/mapping_index.py app/build/outputs/mapping/leanbackRelease/mapping.txt mapping-index.json
-          python3 - <<'PY'
-          import base64, json, os, urllib.request
-          code = os.environ['VERSION_CODE']
-          token = os.environ['GH_TOKEN']
-          path = 'mappings/%s.json' % code
-          with open('mapping-index.json', 'rb') as f:
-              content = base64.b64encode(f.read()).decode()
-          api = 'https://api.github.com/repos/ctowl2018/NewTV2-stats/contents/' + path
-          def request(url, method='GET', payload=None):
-              data = json.dumps(payload).encode() if payload is not None else None
-              req = urllib.request.Request(url, data=data, method=method, headers={
-                  'Authorization': 'Bearer ' + token,
-                  'Accept': 'application/vnd.github+json',
-                  'User-Agent': 'newtv2-mapping-archive',
-              })
-              with urllib.request.urlopen(req) as r:
-                  return json.load(r)
-          message = 'chore: ' + code
-          try:
-              current = request(api)
-              request(api, 'PUT', {'message': message, 'content': content, 'sha': current['sha'], 'branch': 'main'})
-          except urllib.error.HTTPError as e:
-              if e.code != 404:
-                  raise
-              request(api, 'PUT', {'message': message, 'content': content, 'branch': 'main'})
-          print('archived', path)
-          PY
+          mkdir -p release-apks/mapping
+          gzip -9 -c app/build/outputs/mapping/mobileRelease/mapping.txt > release-apks/mapping/mobile-mapping.txt.gz
+          gzip -9 -c app/build/outputs/mapping/leanbackRelease/mapping.txt > release-apks/mapping/leanback-mapping.txt.gz
+          ls -l release-apks/mapping
 
-      - name: Archive full symbol mapping
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
-        run: |
-          set -e
-          cd "$GITHUB_WORKSPACE/source"
-          gzip -9 -c app/build/outputs/mapping/leanbackRelease/mapping.txt > mapping.txt.gz
-          python3 - <<'PY'
-          import base64, json, os, urllib.request
-          code = os.environ['VERSION_CODE']
-          token = os.environ['GH_TOKEN']
-          path = 'mappings/%s/mapping.txt.gz' % code
-          with open('mapping.txt.gz', 'rb') as f:
-              content = base64.b64encode(f.read()).decode()
-          api = 'https://api.github.com/repos/ctowl2018/NewTV2-stats/contents/' + path
-          def request(url, method='GET', payload=None):
-              data = json.dumps(payload).encode() if payload is not None else None
-              req = urllib.request.Request(url, data=data, method=method, headers={
-                  'Authorization': 'Bearer ' + token,
-                  'Accept': 'application/vnd.github+json',
-                  'User-Agent': 'newtv2-mapping-archive',
-              })
-              with urllib.request.urlopen(req) as r:
-                  return json.load(r)
-          message = 'chore: full mapping ' + code
-          try:
-              current = request(api)
-              request(api, 'PUT', {'message': message, 'content': content, 'sha': current['sha'], 'branch': 'main'})
-          except urllib.error.HTTPError as e:
-              if e.code != 404:
-                  raise
-              request(api, 'PUT', {'message': message, 'content': content, 'branch': 'main'})
-          print('archived', path, 'bytes', len(content))
-          PY
-
-      - name: Prepare Release notes from private commit
-        working-directory: source
+      - name: Prepare Release notes
         run: |
           body=$(git log -1 --format=%b)
           if [ -z "$body" ]; then body=$(git log -1 --format=%B); fi
           {
-            echo "Automated mobile + TV release built from http://github.com/ctowl2018/NewTV2"
+            echo "Automated mobile + TV release built from https://github.com/TangKeng/IMTV"
             echo ""
             echo "# 手機版 "
             echo "$body"
@@ -201,17 +129,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version_name }}
-          name: NewTV2 v${{ steps.ver.outputs.version_name }}
+          name: IMTV v${{ steps.ver.outputs.version_name }}
           body_path: release_notes.md
           files: |
-            source/release-apks/mobile/mobile-arm64_v8a.apk
-            source/release-apks/mobile/mobile-armeabi_v7a.apk
-            source/release-apks/leanback/leanback-arm64_v8a.apk
-            source/release-apks/leanback/leanback-armeabi_v7a.apk
+            release-apks/mobile/mobile-arm64_v8a.apk
+            release-apks/mobile/mobile-armeabi_v7a.apk
+            release-apks/leanback/leanback-arm64_v8a.apk
+            release-apks/leanback/leanback-armeabi_v7a.apk
+            release-apks/mapping/mobile-mapping.txt.gz
+            release-apks/mapping/leanback-mapping.txt.gz
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Remove temporary source
-        if: always()
-        run: rm -rf "$GITHUB_WORKSPACE/source"
