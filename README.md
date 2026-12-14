@@ -4,24 +4,14 @@
 
 > **声明**：本应用不含、不集成、不提供、不存储任何影视资源；界面中的海报、剧照等素材仅用于信息展示。详见文末[免责声明](#免责声明)。
 
-<p align="center">
-  <a href="https://github.com/TangKeng/IMTV/releases/latest"><img src="https://img.shields.io/github/v/release/TangKeng/IMTV?label=release&color=f97316" alt="Release"></a>
-  <a href="https://github.com/TangKeng/IMTV/releases"><img src="https://img.shields.io/github/downloads/TangKeng/IMTV/total?label=downloads&color=f97316" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/platform-Android%20mobile-2b2b2b" alt="Platform">
-  <img src="https://img.shields.io/badge/ABI-arm64--v8a%20%7C%20armeabi--v7a-2b2b2b" alt="ABI">
+<p align="center">  
+  <a href="https://github.com/TangKeng/IMTV/releases/latest"><img src="https://img.shields.io/github/v/release/TangKeng/IMTV?label=release&color=f97316" alt="Release"></a>  
+  <a href="https://github.com/TangKeng/IMTV/releases"><img src="https://img.shields.io/github/downloads/TangKeng/IMTV/total?label=downloads&color=f97316" alt="Downloads"></a>  
+  <img src="https://img.shields.io/badge/platform-Android%20mobile-2b2b2b" alt="Platform">  
+  <img src="https://img.shields.io/badge/ABI-arm64--v8a%20%7C%20armeabi--v7a-2b2b2b" alt="ABI">  
 </p>
 
-**下载**：[最新版本](https://github.com/TangKeng/IMTV/releases/latest)　｜　**包名**：`com.husir.mobile.video`　｜　**交流**：[Telegram · newtv_2](https://t.me/newtv_2)
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=TangKeng%2FIMTV&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=TangKeng/IMTV&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=TangKeng/IMTV&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=TangKeng/IMTV&type=date&legend=top-left" />
- </picture>
-</a>
+**下载**：[最新版本](https://github.com/TangKeng/IMTV/releases/latest)　｜　**包名**：`com.husir.mobile.video`
 
 ## 目录
 
@@ -42,27 +32,27 @@
 
 ## 特性总览
 
-| 模块 | 说明 |
-| --- | --- |
-| 界面 | 底部双 Tab（点播 / 设置），深色 + 橙色点缀；海报卡片三段式布局，支持小 / 中 / 大 / 特大四档尺寸 |
-| 首页 | 「IMTV 精选」横版主视觉 + 「正在热播」，元数据面板展示评分 / 年份 / 类型 / 简介 |
-| 点播 | 分类胶囊 + 海报网格，站点就地切换；支持按站点筛选与线路 / 画质切换 |
-| 搜索 | 聚合热搜与联想词，搜索历史只记主动搜索 |
-| 详情 | TMDB 评分 / 年份 / 类型 / 简介补全，片名优先中文 Logo，支持站内快搜 |
-| 播放 | 单一播放引擎；倍速、轨道、缩放、画中画、后台播放、弹幕、ASS/SSA 特效字幕、广告拦截 |
-| 离线下载 | 按剧集批量下载，下载中 / 已下载分栏管理，支持暂停 / 继续 / 重试 / 单集与整剧删除、离线播放 |
-| 点播地址 | 管理组把点播地址、首页站点、解析打包切换，一键在不同方案间跳转 |
-| 连接 | 设备发现与连接、二维码扫码绑定、播放投屏 |
-| 数据 | 收藏、最近观看、双向 / 上传 / 下载同步、备份与恢复、定时关闭 |
+| 模块   | 说明                                                        |
+| ---- | --------------------------------------------------------- |
+| 界面   | 底部双 Tab（点播 / 设置），深色 + 橙色点缀；海报卡片三段式布局，支持小 / 中 / 大 / 特大四档尺寸 |
+| 首页   | 「IMTV 精选」横版主视觉 + 「正在热播」，元数据面板展示评分 / 年份 / 类型 / 简介          |
+| 点播   | 分类胶囊 + 海报网格，站点就地切换；支持按站点筛选与线路 / 画质切换                      |
+| 搜索   | 聚合热搜与联想词，搜索历史只记主动搜索                                       |
+| 详情   | TMDB 评分 / 年份 / 类型 / 简介补全，片名优先中文 Logo，支持站内快搜               |
+| 播放   | 单一播放引擎；倍速、轨道、缩放、画中画、后台播放、弹幕、ASS/SSA 特效字幕、广告拦截             |
+| 离线下载 | 按剧集批量下载，下载中 / 已下载分栏管理，支持暂停 / 继续 / 重试 / 单集与整剧删除、离线播放       |
+| 点播地址 | 管理组把点播地址、首页站点、解析打包切换，一键在不同方案间跳转                           |
+| 连接   | 设备发现与连接、二维码扫码绑定、播放投屏                                      |
+| 数据   | 收藏、最近观看、双向 / 上传 / 下载同步、备份与恢复、定时关闭                         |
 
 ## 下载与安装
 
 从 [Releases](https://github.com/TangKeng/IMTV/releases/latest) 下载 `mobile-` 开头的安装包：
 
-| 文件 | 适用设备 |
-| --- | --- |
-| `mobile-arm64_v8a.apk` | 绝大多数现代手机 / 平板（64 位） |
-| `mobile-armeabi_v7a.apk` | 老旧 32 位设备 |
+| 文件                       | 适用设备                |
+| ------------------------ | ------------------- |
+| `mobile-arm64_v8a.apk`   | 绝大多数现代手机 / 平板（64 位） |
+| `mobile-armeabi_v7a.apk` | 老旧 32 位设备           |
 
 直接安装即可，应用内检查更新也只匹配 `mobile-` 前缀的资产，不会误装电视版。最低支持 Android 7.0（API 24）。
 
@@ -138,7 +128,7 @@
 - **构建产物**：按目标各产出 `arm64-v8a`、`armeabi-v7a` 两个架构的 APK。
 - **版本号**：`<上游版本>.IMTV.<日期>.<时间>`，CI 按北京时间生成，便于区分构建批次。
 - **签名**：`keystore/release.jks` 配合仓库 Secrets 中的签名密码，本地 `local.properties` 需提供同名键。
-- **符号表**：两份 mapping.txt 经 gzip 后作为 Release 资产随包上传，便于崩溃栈还原。
+- **不含符号表**：Release 仅发布 APK，不上传 mapping.txt；当前版本已移除诊断上报，崩溃数据不会自动回传。
 
 本地构建手机版：
 
@@ -152,10 +142,10 @@
 
 同一仓库通过 product flavor 产出两个应用，包名不同，可在同一设备同时安装、互不覆盖：
 
-| 版本 | flavor | 包名 | 资产前缀 |
-| --- | --- | --- | --- |
-| 手机版 | `mobile` | `com.husir.mobile.video` | `mobile-` |
-| 电视版 | `leanback` | `com.husir.tv.video` | `leanback-` |
+| 版本  | flavor     | 包名                       | 资产前缀        |
+| --- | ---------- | ------------------------ | ----------- |
+| 手机版 | `mobile`   | `com.husir.mobile.video` | `mobile-`   |
+| 电视版 | `leanback` | `com.husir.tv.video`     | `leanback-` |
 
 本 README 聚焦手机版；电视版按遥控器场景单独设计，界面与交互不同。
 
@@ -170,13 +160,8 @@
 ## 免责声明
 
 1. **不含任何影视资源**：本项目（下称"本应用"）是一款开源播放器客户端。本应用本身**不包含、不集成、不提供、不存储、不分发任何影视资源**（包括但不限于电影、电视剧、综艺、动漫等视频文件、音频、字幕，以及其直链、种子或下载地址）。
-
 2. **内容来自用户自行配置的第三方接口**：本应用中呈现的一切可播放内容，均来自使用者自行添加的第三方站点接口（爬虫规则）所返回的数据，其合法性、准确性、完整性均与本应用无关。使用者应自行确保其配置与使用行为符合所在地区法律法规，由此产生的一切法律责任由使用者自行承担。
-
 3. **展示素材仅作信息介绍**：应用界面中展示的海报、剧照、片名 Logo 等图片素材，来自公开的影视资料接口（如 TMDB），**仅用于内容识别与信息介绍，不涉及任何影视资源的存储、分发或播放**；相关素材的著作权归其原始权利人所有。
-
 4. **仅供学习交流**：本项目仅供个人学习、研究与技术交流使用，严禁用于任何商业用途。
-
 5. **侵权请联系删除**：若本项目（包括文档、截图及界面中展示的素材）侵害了您的合法权益，请通过 [GitHub Issues](https://github.com/TangKeng/IMTV/issues) 联系我们并提供权属证明，经核实后我们将立即删除相关内容。
-
 6. **责任限制**：本项目按"现状"提供，不对内容的合法性、准确性、完整性作任何明示或默示的保证。下载、安装或使用本项目即视为已阅读、理解并同意本声明全部条款。

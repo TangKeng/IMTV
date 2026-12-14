@@ -20,7 +20,8 @@ permissions:
 
 concurrency:
   group: release-${{ github.event.inputs.target || github.event.client_payload.target || 'all' }}
-  cancel-in-progress: true
+  # 发布构建不中途取消：同 target 连续触发时，后一次不应掐断前一次的 Release 发布。
+  cancel-in-progress: false
 
 jobs:
   build:
