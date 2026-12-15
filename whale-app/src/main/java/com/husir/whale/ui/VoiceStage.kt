@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -50,7 +49,8 @@ import com.husir.whale.model.WhaleUiState
 import kotlinx.coroutines.delay
 
 /**
- * 第三态：语音交互按钮。首版没有真实语音引擎，用状态机模拟「聆听 -> 识别 -> 指令响应」，
+ * 第三态：蓝鲸变形为「正在聆听」的形态。
+ * 首版没有真实语音引擎，用状态机模拟聆听 -> 识别 -> 指令响应，
  * 两个内置指令（搜索 / 设置）都只做 mock 反馈。
  */
 @Composable
@@ -71,7 +71,7 @@ fun VoiceStage(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val orbSize = minOf(maxWidth * 0.20f, maxHeight * 0.30f, 220.dp)
+        val whaleSize = minOf(maxWidth * 0.26f, maxHeight * 0.32f)
 
         Column(
             modifier = Modifier.align(Alignment.Center),
@@ -90,16 +90,15 @@ fun VoiceStage(
                     letterSpacing = 1.sp,
                 ),
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(14.dp))
 
-            VoiceOrb(
+            ListeningWhale(
+                whaleSize = whaleSize,
                 listening = listening,
                 reduceMotion = reduceMotion,
-                diameter = orbSize,
-                onClick = { controller.restartListening() },
+                onTap = { controller.restartListening() },
             )
 
-            Spacer(Modifier.height(20.dp))
             BasicText(
                 text = if (recognized && state.recognizedText.isNotEmpty()) {
                     "「${state.recognizedText}」"
@@ -118,7 +117,7 @@ fun VoiceStage(
                 style = TextStyle(color = WhaleColors.Muted, fontSize = 12.sp, letterSpacing = 1.sp),
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 WhalePill(
                     text = "搜索",
@@ -134,7 +133,7 @@ fun VoiceStage(
             }
 
             state.voiceReply?.let { reply ->
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier
                         .widthIn(max = 620.dp)
@@ -155,31 +154,31 @@ fun VoiceStage(
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
             BasicText(
-                text = "返回键 / 点击空白 回到文本编辑",
+                text = "返回键 / 点击空白 回到蓝鲸待机",
                 style = TextStyle(color = WhaleColors.Muted.copy(alpha = 0.8f), fontSize = 13.sp),
             )
         }
     }
 }
 
+/** 聆听形态：蓝鲸本体 + 向外扩散的声波圈；点一下可重新聆听。 */
 @Composable
-private fun VoiceOrb(
+private fun ListeningWhale(
+    whaleSize: Dp,
     listening: Boolean,
     reduceMotion: Boolean,
-    diameter: Dp,
-    onClick: () -> Unit,
+    onTap: () -> Unit,
 ) {
     Box(
         modifier = Modifier
-            .size(diameter)
-            // 触摸点击可重新聆听；不做成 clickable，避免产生没有焦点反馈的焦点停靠点。
-            .pointerInput(onClick) { detectTapGestures(onTap = { onClick() }) },
+            .size(whaleSize * 1.55f)
+            .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },
         contentAlignment = Alignment.Center,
     ) {
         if (listening && !reduceMotion) {
-            val transition = rememberInfiniteTransition(label = "voicePulse")
+            val transition = rememberInfiniteTransition(label = "whaleListen")
             val pulse by transition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
@@ -187,40 +186,22 @@ private fun VoiceOrb(
                     animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Restart,
                 ),
-                label = "voicePulseValue",
+                label = "listenPulse",
             )
             Canvas(Modifier.fillMaxSize()) {
-                val maxRadius = this.size.minDimension / 2f
-                val center = Offset(this.size.width / 2f, this.size.height / 2f)
+                val maxRadius = size.minDimension / 2f
+                val center = Offset(size.width / 2f, size.height / 2f)
                 listOf(0f, 0.33f, 0.66f).forEach { offset ->
                     val p = (pulse + offset) % 1f
                     drawCircle(
                         color = WhaleColors.Cyan.copy(alpha = 0.22f * (1f - p)),
-                        radius = maxRadius * (0.42f + 0.58f * p),
+                        radius = maxRadius * (0.50f + 0.50f * p),
                         center = center,
                         style = Stroke(width = 2.dp.toPx()),
                     )
                 }
             }
         }
-
-        Box(
-            modifier = Modifier
-                .size(diameter * 0.62f)
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            WhaleColors.Cyan.copy(alpha = if (listening) 0.55f else 0.35f),
-                            WhaleColors.Violet.copy(alpha = if (listening) 0.60f else 0.35f),
-                            WhaleColors.Pink.copy(alpha = if (listening) 0.45f else 0.30f),
-                        ),
-                    ),
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            MicIcon(Modifier.size(diameter * 0.22f), Color.White)
-        }
+        WhaleMascot(modifier = Modifier.size(whaleSize), reduceMotion = reduceMotion)
     }
 }

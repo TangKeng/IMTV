@@ -9,14 +9,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 首页三态状态机。所有迁移都收敛在这里，UI 只负责渲染与上报事件：
+ * 首页状态机。所有迁移都收敛在这里，UI 只负责渲染与上报事件：
  *
- * - HOME --长按蓝鲸--> EDIT
- * - EDIT --长按编辑框内语音图标--> VOICE（模拟聆听）
- * - VOICE --返回键/点击空白--> EDIT
- * - EDIT --返回键/点击空白--> HOME（若正展示搜索结果，先收起结果）
+ * - HOME --长按蓝鲸--> HOME + 菜单展开（蓝鲸跳跃，左右弹出 搜索 / 语音 两个圆形入口，常驻显示）
+ * - 菜单 --焦点/点击左入口或向左滑动--> EDIT（蓝鲸变形为搜索框）
+ * - 菜单 --焦点/点击右入口或向右滑动--> VOICE（蓝鲸变形为聆听形态）
+ * - EDIT 内长按语音图标 --> VOICE（保留的快捷语音入口）
+ * - 返回键/点击空白 --> 回到蓝鲸待机（EDIT 有搜索结果时先收起结果）
  *
- * 迁移都是幂等的：重复事件按当前 mode 直接忽略，避免长按抖动导致状态错乱。
+ * 迁移都是幂等的：重复事件按当前状态直接忽略，避免长按抖动、焦点抖动导致状态错乱。
  */
 class WhaleController(private val scope: CoroutineScope) {
 
@@ -26,18 +27,32 @@ class WhaleController(private val scope: CoroutineScope) {
     private var listenJob: Job? = null
 
     fun onWhaleLongPress() {
-        if (state.mode != WhaleMode.HOME) return
+        if (state.mode != WhaleMode.HOME || state.menuOpen) return
+        // 菜单展开后不自动进入任何一态，焦点仍留在蓝鲸上。
+        state = WhaleUiState(menuOpen = true)
+    }
+
+    /** 左侧入口：进入搜索框。 */
+    fun onSearchEntry() {
+        if (state.mode != WhaleMode.HOME || !state.menuOpen) return
         state = WhaleUiState(mode = WhaleMode.EDIT, previousMode = WhaleMode.HOME)
     }
 
+    /** 右侧入口：进入语音聆听形态。 */
+    fun onVoiceEntry() {
+        if (state.mode != WhaleMode.HOME || !state.menuOpen) return
+        startListening(fromEdit = false)
+    }
+
+    /** 搜索框内保留的快捷语音入口。 */
     fun onMicLongPress() {
         if (state.mode != WhaleMode.EDIT) return
-        startListening()
+        startListening(fromEdit = true)
     }
 
     fun restartListening() {
         if (state.mode != WhaleMode.VOICE) return
-        startListening()
+        startListening(fromEdit = state.previousMode == WhaleMode.EDIT)
     }
 
     fun onQueryChange(text: String) {
@@ -91,18 +106,23 @@ class WhaleController(private val scope: CoroutineScope) {
         }
     }
 
-    /** @return true 表示事件已被消费，false 表示在首页，交给系统结束 Activity。 */
+    /** @return true 表示事件已被消费，false 表示已在蓝鲸待机，交给系统结束 Activity。 */
     fun back(): Boolean {
         val current = state
         return when {
             current.mode == WhaleMode.VOICE -> {
                 listenJob?.cancel()
-                state = current.copy(
-                    mode = WhaleMode.EDIT,
-                    previousMode = WhaleMode.VOICE,
-                    voicePhase = VoicePhase.IDLE,
-                    voiceReply = null,
-                )
+                state = if (current.previousMode == WhaleMode.EDIT) {
+                    // 从搜索框的快捷语音进来，退回搜索框，保留关键词与结果。
+                    current.copy(
+                        mode = WhaleMode.EDIT,
+                        previousMode = WhaleMode.VOICE,
+                        voicePhase = VoicePhase.IDLE,
+                        voiceReply = null,
+                    )
+                } else {
+                    WhaleUiState()
+                }
                 true
             }
 
@@ -116,15 +136,21 @@ class WhaleController(private val scope: CoroutineScope) {
                 true
             }
 
+            current.mode == WhaleMode.HOME && current.menuOpen -> {
+                state = WhaleUiState()
+                true
+            }
+
             else -> false
         }
     }
 
-    private fun startListening() {
+    private fun startListening(fromEdit: Boolean) {
         listenJob?.cancel()
         state = state.copy(
             mode = WhaleMode.VOICE,
-            previousMode = WhaleMode.EDIT,
+            previousMode = if (fromEdit) WhaleMode.EDIT else WhaleMode.HOME,
+            menuOpen = false,
             voicePhase = VoicePhase.LISTENING,
             recognizedText = "",
             voiceReply = null,

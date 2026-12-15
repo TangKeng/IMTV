@@ -42,9 +42,9 @@ fun WhaleApp(controller: WhaleController) {
         Modifier
             .fillMaxSize()
             .background(WhaleColors.Night)
-            // 点击空白：回到上一态。子元素（编辑框、结果行、按钮）会消费点击，不会误触。
+            // 点击空白：回到蓝鲸待机。子元素（入口、编辑框、结果行、按钮）会消费点击，不会误触。
             .then(
-                if (state.mode != WhaleMode.HOME) {
+                if (state.mode != WhaleMode.HOME || state.menuOpen) {
                     Modifier.pointerInput(Unit) { detectTapGestures(onTap = { controller.back() }) }
                 } else {
                     Modifier
@@ -67,7 +67,7 @@ fun WhaleApp(controller: WhaleController) {
             label = "whaleStage",
         ) { mode ->
             when (mode) {
-                WhaleMode.HOME -> HomeStage(controller, reduceMotion, HOLD_MS)
+                WhaleMode.HOME -> HomeStage(controller, state, reduceMotion, HOLD_MS)
                 WhaleMode.EDIT -> EditStage(controller, state, HOLD_MS)
                 WhaleMode.VOICE -> VoiceStage(controller, state, reduceMotion)
             }

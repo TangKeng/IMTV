@@ -130,7 +130,7 @@ private fun DrawScope.drawWhale(pulse: Float, lightEffects: Boolean) {
         // 嘴
         val mouth = Path().apply {
             moveTo(w * 0.275f, h * 0.618f)
-            quadraticBezierTo(w * 0.365f, h * 0.685f, w * 0.455f, h * 0.628f)
+            quadraticTo(w * 0.365f, h * 0.685f, w * 0.455f, h * 0.628f)
         }
         drawPath(
             path = mouth,
