@@ -21,6 +21,7 @@ dependencyResolutionManagement {
 }
 
 include ':app'
+include ':whale-app'
 include ':catvod'
 include ':chaquo'
 include ':nodejs'

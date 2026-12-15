@@ -1,0 +1,70 @@
+plugins {
+    alias libs.plugins.android.application
+    // AGP 9 内置 Kotlin 编译，只应用 Compose Compiler 插件（与 :app 保持一致）。
+    alias libs.plugins.kotlin.compose
+}
+
+// 蓝鲸TV 首版原型模块：独立 applicationId / 包名，不改动 :app。
+// 首版只验证首页三态交互，内容源、播放器、下载等能力下一阶段再从 :app 迁入。
+android {
+    namespace = 'com.husir.whale'
+
+    compileSdk libs.versions.compileSdk.get().toInteger()
+
+    defaultConfig {
+        minSdk libs.versions.minSdk.get().toInteger()
+        targetSdk libs.versions.targetSdk.get().toInteger()
+        versionCode 1
+        versionName "0.1.0-prototype"
+    }
+
+    flavorDimensions = ["device"]
+
+    productFlavors {
+        leanback {
+            dimension "device"
+            applicationId "com.husir.whale.tv"
+        }
+        mobile {
+            dimension "device"
+            applicationId "com.husir.whale.mobile"
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
+    buildTypes {
+        debug {
+            // 原型阶段用默认 debug 签名，仓库内不存放任何密钥。
+            minifyEnabled = false
+        }
+        release {
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    lint {
+        disable 'UnsafeOptInUsageError'
+        disable 'ExpiredTargetSdkVersion'
+    }
+}
+
+dependencies {
+    implementation libs.appcompat
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.2.0"
+    // 首页主视觉、三态切换全部用 Compose 绘制，不引入 leanback/material 组件。
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.animation
+    implementation libs.compose.foundation
+    implementation libs.compose.runtime
+    implementation libs.compose.ui
+}
