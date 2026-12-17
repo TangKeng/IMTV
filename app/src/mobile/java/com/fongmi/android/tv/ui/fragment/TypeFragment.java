@@ -41,12 +41,13 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private SiteViewModel mViewModel;
     private VodAdapter mAdapter;
 
-    public static TypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder, int y) {
+    public static TypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder, int y, int position) {
         Bundle args = new Bundle();
         args.putInt("y", y);
         args.putString("key", key);
         args.putString("typeId", typeId);
         args.putBoolean("folder", folder);
+        args.putInt("position", position);
         args.putParcelable("style", style);
         args.putSerializable("extend", extend);
         TypeFragment fragment = new TypeFragment();
@@ -76,6 +77,11 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     private boolean isFolder() {
         return getArguments().getBoolean("folder");
+    }
+
+    /** 所在首页分类的位置；-1 表示不是首页分类页（例如打开的二级目录），不参与 Hero。 */
+    private int getPosition() {
+        return getArguments().getInt("position", -1);
     }
 
     private boolean isHome() {
@@ -152,6 +158,15 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         mBinding.swipeLayout.setRefreshing(false);
         mScroller.endLoading(result);
         if (size > 0) addVideo(result);
+        notifyHero(first, result);
+    }
+
+    /** 首页分类页的首屏数据回传给外层，用来同步 Hero 大图（首页自身由 VodFragment 直接管理）。 */
+    private void notifyHero(boolean first, Result result) {
+        if (!first || isHome() || isFolder()) return;
+        int position = getPosition();
+        if (position < 0) return;
+        if (getParent().getParentFragment() instanceof VodFragment vod) vod.onCategoryResult(position, result);
     }
 
     private void addVideo(Result result) {

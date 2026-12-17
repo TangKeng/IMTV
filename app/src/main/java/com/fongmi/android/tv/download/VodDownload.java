@@ -22,11 +22,13 @@ import androidx.media3.exoplayer.offline.DownloadService;
 import androidx.media3.exoplayer.scheduler.Requirements;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.player.exo.ExoMediaSourceFactory;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Auth;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -257,6 +259,27 @@ public final class VodDownload {
     /** 删除全部任务及缓存内容（不可逆，调用方需二次确认）。 */
     public void removeAll() {
         manager.removeAllDownloads();
+    }
+
+    /**
+     * 缓存被删除后调用：该剧一份缓存都不剩时，把对应的「最近观看」记录一并清掉。
+     *
+     * <p>DownloadManager 的下架是异步的，刚请求删除的任务可能还留在索引里，所以要把本次
+     * 已请求删除的 id 传进来按「已删除」处理，否则会误判成还有缓存而不清历史。</p>
+     *
+     * @param group   被删除的下载项，提供站点源与剧集 id
+     * @param removed 本次已请求删除的任务 id
+     */
+    public static void clearHistoryIfEmpty(Group group, Collection<String> removed) {
+        if (group == null || TextUtils.isEmpty(group.vodId)) return;
+        for (Download download : get().getAllLive()) {
+            if (removed != null && removed.contains(download.request.id)) continue;
+            Meta meta = meta(download.request.data);
+            if (!group.vodId.equals(meta.vodId)) continue;
+            if (!TextUtils.isEmpty(group.siteKey) && !group.siteKey.equals(meta.siteKey)) continue;
+            return;
+        }
+        History.clear(group.siteKey, group.vodId);
     }
 
     /** 查询全部任务（含已完成），按添加时间倒序。 */

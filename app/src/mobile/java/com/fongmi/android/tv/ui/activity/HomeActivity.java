@@ -31,10 +31,8 @@ import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
-import com.fongmi.android.tv.ui.fragment.SettingDanmakuFragment;
 import com.fongmi.android.tv.ui.fragment.SettingDecodeFragment;
 import com.fongmi.android.tv.ui.fragment.SettingFragment;
-import com.fongmi.android.tv.ui.fragment.SettingPlayerFragment;
 import com.fongmi.android.tv.ui.fragment.SettingPreloadFragment;
 import com.fongmi.android.tv.ui.fragment.VodFragment;
 import com.fongmi.android.tv.utils.Notify;
@@ -130,12 +128,14 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         if (savedInstanceState == null) change(0);
     }
 
+    /**
+     * 页面编号：0 点播 / 1 设置 / 4 预加载 / 5 解码 / 6 模块。
+     * 「播放设置」「弹幕设置」改为对话框后不再占用页面编号。
+     */
     private Fragment createFragment(int position) {
         return switch (position) {
             case 0 -> VodFragment.newInstance();
             case 1 -> SettingFragment.newInstance();
-            case 2 -> SettingPlayerFragment.newInstance();
-            case 3 -> SettingDanmakuFragment.newInstance();
             case 4 -> SettingPreloadFragment.newInstance();
             case 5 -> SettingDecodeFragment.newInstance();
             case 6 -> ModuleFragment.newInstance();
@@ -235,9 +235,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     protected void onBackInvoked() {
         if (!mBinding.navigation.getMenu().findItem(R.id.vod).isVisible()) {
             setNavigation();
-        } else if (mManager.isVisible(4) || mManager.isVisible(5)) {
-            change(2);
-        } else if (mManager.isVisible(3) || mManager.isVisible(2) || mManager.isVisible(6)) {
+        } else if (mManager.isVisible(4) || mManager.isVisible(5) || mManager.isVisible(6)) {
             change(1);
         } else if (mManager.isVisible(1)) {
             change(0);

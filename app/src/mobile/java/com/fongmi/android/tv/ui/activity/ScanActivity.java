@@ -4,15 +4,25 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.viewbinding.ViewBinding;
 
+import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityScanBinding;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.utils.FileChooser;
+import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.QRCode;
 import com.fongmi.android.tv.utils.Util;
+import com.github.catvod.utils.Task;
 import com.google.zxing.BarcodeFormat;
 import com.journeyapps.barcodescanner.BarcodeCallback;
 import com.journeyapps.barcodescanner.BarcodeResult;
@@ -32,6 +42,8 @@ public class ScanActivity extends BaseActivity implements BarcodeCallback {
 
     private ActivityScanBinding mBinding;
     private CaptureManager mCapture;
+    /** 相册选图识别：相机拍不到的截图、别人发来的码走这里。 */
+    private final ActivityResultLauncher<Intent> galleryLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onGallery);
 
     public static void start(Activity activity) {
         activity.startActivity(new Intent(activity, ScanActivity.class));
@@ -57,11 +69,38 @@ public class ScanActivity extends BaseActivity implements BarcodeCallback {
     protected void initView(Bundle savedInstanceState) {
         mCapture = new CaptureManager(this, mBinding.scanner);
         mBinding.scanner.getBarcodeView().setDecoderFactory(new DefaultDecoderFactory(List.of(BarcodeFormat.QR_CODE)));
+        mBinding.gallery.setOnClickListener(view -> pickImage());
+        mBinding.back.setOnClickListener(view -> getOnBackPressedDispatcher().onBackPressed());
+    }
+
+    private void pickImage() {
+        FileChooser.from(galleryLauncher).show("image/*", new String[]{"image/*"});
+    }
+
+    private void onGallery(ActivityResult result) {
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
+        // 一定要走「复制到缓存」而不是 DATA 路径：scoped storage 下拿到的路径可能打不开，
+        // 解码只会得到 null，表现就是「图片明明有码却识别不到」。
+        FileChooser.getCopyUri(result.getData().getData(), this::decodeImage, () -> Notify.show(R.string.scan_gallery_unreadable));
+    }
+
+    /** 解码放后台线程：大图二值化要几百毫秒，主线程上会卡住预览。 */
+    private void decodeImage(Uri uri) {
+        Task.execute(() -> {
+            String text = QRCode.decode(uri.getPath());
+            App.post(() -> {
+                if (TextUtils.isEmpty(text)) Notify.show(R.string.scan_gallery_none);
+                else onResult(text);
+            });
+        });
     }
 
     @Override
     public void barcodeResult(BarcodeResult result) {
-        String text = result.getText();
+        onResult(result.getText());
+    }
+
+    private void onResult(String text) {
         if (TextUtils.isEmpty(text)) return;
         Intent data;
         if (getIntent().getBooleanExtra(EXTRA_RAW, false)) {

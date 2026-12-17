@@ -116,6 +116,31 @@ public final class FileChooser {
         Task.execute(() -> resolveFileUri(uri, callback, onFailure));
     }
 
+    /**
+     * 无条件把所选文件复制到缓存目录再回传。
+     *
+     * <p>和 {@link #getFileUri} 的区别：这里不尝试走 MediaStore 的 DATA 路径。
+     * scoped storage 下 DATA 路径经常「查得到、打不开」，一旦拿它去 decode 就只会得到 null，
+     * 看起来像文件坏了。识别二维码这类需要真正读字节的场景走这里更稳。</p>
+     */
+    public static void getCopyUri(@Nullable Uri uri, Consumer<Uri> callback, Runnable onFailure) {
+        if (!isFileSource(uri)) {
+            onFailure.run();
+            return;
+        }
+        Task.execute(() -> {
+            try {
+                Uri file = materialize(uri, getCacheFile(uri));
+                App.post(() -> callback.accept(file));
+            } catch (IOException | SecurityException | IllegalArgumentException e) {
+                App.post(() -> {
+                    Notify.show(Notify.getError(R.string.error_file_open, e));
+                    onFailure.run();
+                });
+            }
+        });
+    }
+
     private static void resolveFileUri(Uri uri, Consumer<Uri> callback, Runnable onFailure) {
         try {
             Uri file = resolveFileUri(uri);

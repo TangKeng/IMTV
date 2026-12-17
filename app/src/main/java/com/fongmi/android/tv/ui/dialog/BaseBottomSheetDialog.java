@@ -3,6 +3,7 @@ package com.fongmi.android.tv.ui.dialog;
 import android.app.Dialog;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,7 +25,16 @@ import com.fongmi.android.tv.utils.Util;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.sidesheet.SideSheetDialog;
 
+/**
+ * 底部弹出对话框的基类。
+ *
+ * <p>播放器里弹出的面板统一改成右侧滑出（{@link SideSheetDialog}）：播放画面常驻横屏，
+ * 底部弹层会压住字幕和进度条，右侧滑出只在右边占一条，观感与「播放设置」一致。
+ * 判定沿用 {@link #isPlayerDialog()}（mobile 播放器内 + player_dialog_margin 开关），
+ * 因此同一批对话框在设置页等其它位置仍是底部弹层。</p>
+ */
 public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
 
     private final OnBackPressedCallback backCallback = new OnBackPressedCallback(false) {
@@ -39,11 +49,36 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
+        if (useSideSheet()) return createSideSheet();
         BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
         Window window = dialog.getWindow();
         if (window == null) return dialog;
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (Util.isFullscreen(getActivity())) window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        return dialog;
+    }
+
+    /** 播放器内的弹窗走右侧滑出，其它场景保持底部弹层。 */
+    private boolean useSideSheet() {
+        return isPlayerDialog();
+    }
+
+    private SideSheetDialog createSideSheet() {
+        SideSheetDialog dialog = new SideSheetDialog(requireContext());
+        dialog.getBehavior().setDraggable(false);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            if (Util.isFullscreen(getActivity())) window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        }
+        // SideSheetDialog 不是 ComponentDialog，拿不到它的 OnBackPressedDispatcher；
+        // 需要多级返回的弹窗（选集分页、搜索步骤等）在这里拦一次返回键。
+        dialog.setOnKeyListener((d, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_BACK || event.getAction() != KeyEvent.ACTION_UP) return false;
+            if (!backCallback.isEnabled()) return false;
+            onBackInvoked();
+            return true;
+        });
         return dialog;
     }
 
@@ -64,8 +99,35 @@ public abstract class BaseBottomSheetDialog extends BottomSheetDialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (getDialog() instanceof SideSheetDialog) {
+            applySideWidth();
+            return;
+        }
         applyPlayerWindow();
         setSheet((BottomSheetDialog) requireDialog());
+    }
+
+    /** 播放器侧滑抽屉宽度：与「播放设置」面板一致，竖屏也不取半屏。 */
+    protected int getSideWidth() {
+        return Math.min(ResUtil.dp2px(420), (int) (ResUtil.getScreenWidth(requireContext()) * 0.86f));
+    }
+
+    /** 侧滑宽度：抽屉行为可能在布局后重设宽度，故布局完成再应用一次。 */
+    private void applySideWidth() {
+        FrameLayout sheet = getDialog() == null ? null : getDialog().findViewById(com.google.android.material.R.id.m3_side_sheet);
+        if (sheet == null) return;
+        final int width = getSideWidth();
+        ViewGroup.LayoutParams params = sheet.getLayoutParams();
+        params.width = width;
+        sheet.setLayoutParams(params);
+        sheet.post(() -> {
+            if (!isResumed() || getDialog() == null) return;
+            ViewGroup.LayoutParams lp = sheet.getLayoutParams();
+            if (lp.width != width) {
+                lp.width = width;
+                sheet.setLayoutParams(lp);
+            }
+        });
     }
 
     /**

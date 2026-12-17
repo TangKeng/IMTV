@@ -72,7 +72,8 @@ public class VodGroupEditDialog {
         if (onScan != null) binding.urlLayout.setEndIconOnClickListener(v -> onScan.run());
         binding.homeLayout.setEndIconOnClickListener(v -> pickSite());
         binding.parseLayout.setEndIconOnClickListener(v -> pickParse());
-        boolean edit = !TextUtils.isEmpty(origin.getId());
+        // 新增还是编辑：create() 已经带了新 id，只能按「是否已落盘」判断
+        boolean edit = VodGroupSetting.find(origin.getId()) != null;
         alertDialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(edit ? R.string.vod_group_edit : R.string.vod_group_add)
                 .setView(binding.getRoot())

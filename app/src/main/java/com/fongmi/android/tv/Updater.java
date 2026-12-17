@@ -47,6 +47,7 @@ public class Updater {
     private String desc;
     private File ready;
     private boolean checking;
+    private boolean reportMissing;
     private boolean downloading;
     private boolean paused;
     private boolean modulesChecked;
@@ -81,6 +82,8 @@ public class Updater {
         this.activity = new WeakReference<>(activity);
         if (checking || dialog.get() != null || activity.getSupportFragmentManager().findFragmentByTag(UpdateDialog.TAG) != null) return;
         checking = true;
+        // 用户手动检查更新（force）时，即使没有新版本也要给出结果提示，避免「正在检测更新…」后无声结束。
+        reportMissing = force;
         Task.execute(this::checkRelease);
     }
 
@@ -142,14 +145,26 @@ public class Updater {
             String filename = BuildConfig.FLAVOR + "-" + abi + ".apk";
             JSONObject release = Github.getUpdate(new JSONArray(OkHttp.string(Github.getReleases())), BuildConfig.VERSION_NAME, filename);
             if (release == null) {
-                App.post(() -> checking = false);
+                App.post(this::onReleaseMissing);
                 return;
             }
             prepareRelease(release, filename);
         } catch (Exception e) {
             e.printStackTrace();
-            App.post(() -> checking = false);
+            App.post(this::onReleaseFailed);
         }
+    }
+
+    private void onReleaseMissing() {
+        checking = false;
+        if (!reportMissing) return;
+        reportMissing = false;
+        Notify.show(R.string.update_latest);
+    }
+
+    private void onReleaseFailed() {
+        checking = false;
+        reportMissing = false;
     }
 
     private void prepareRelease(JSONObject release, String filename) throws IOException {
@@ -164,6 +179,7 @@ public class Updater {
 
     private void onReleaseChecked(UpdatePackage update, String desc, File cached) {
         checking = false;
+        reportMissing = false;
         this.update = update;
         this.desc = desc;
         ready = cached;

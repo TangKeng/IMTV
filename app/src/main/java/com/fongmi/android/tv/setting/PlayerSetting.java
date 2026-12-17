@@ -12,6 +12,8 @@ public class PlayerSetting {
     public static final int RENDER_TEXTURE = 1;
     public static final int MIN_SCALE = 0;
     public static final int MAX_SCALE = 2;
+    /** mobile 端「图片尺寸」首次安装默认档位：特大(3)；leanback 仍取 {@link #getSize()} 的中(1)。 */
+    public static final int SIZE_MOBILE = 3;
     private static final int MIN_SIZE = 0;
     private static final int MAX_SIZE = 3;
     private static final int MIN_BUFFER = 1;
@@ -19,6 +21,16 @@ public class PlayerSetting {
     private static final int MIN_BACKGROUND = 0;
     private static final int MAX_BACKGROUND = 2;
     private static final int DEFAULT_BUFFER = 3;
+    /** 剧集列表每行列数默认值：面板按两列开，长剧集不必逐条滚动。 */
+    public static final int DEFAULT_EPISODE_COLUMN = 2;
+    /** 下载列表每行列数默认值：格子只放集数，五列既好点又不浪费宽度。 */
+    public static final int DEFAULT_DOWNLOAD_COLUMN = 5;
+    /** 列数下限，1 列即单列列表。 */
+    private static final int MIN_COLUMN = 1;
+    /** 剧集列表列数上限：格子还要塞「第 X 季 第 Y 集」，再多会截断，超过按上限算。 */
+    public static final int MAX_EPISODE_COLUMN = 5;
+    /** 下载列表列数上限：格子只放集数，超过会让点击区域过窄，超过按上限算。 */
+    public static final int MAX_DOWNLOAD_COLUMN = 8;
 
     public static boolean isDebug() {
         return Prefers.getBoolean("player_debug");
@@ -65,8 +77,8 @@ public class PlayerSetting {
     }
 
     /**
-     * 指定首次安装默认档位。mobile 端用「大」(2)，leanback 端沿用 {@link #getSize()} 的「中」(1)。
-     * 已保存过偏好的用户不受影响。
+     * 指定首次安装默认档位。mobile 端传 {@link #SIZE_MOBILE}（特大），leanback 端沿用
+     * {@link #getSize()} 的「中」(1)。已保存过偏好的用户不受影响。
      */
     public static int getSize(int fallback) {
         return Math.clamp(Prefers.getInt("size", fallback), MIN_SIZE, MAX_SIZE);
@@ -106,5 +118,54 @@ public class PlayerSetting {
 
     public static void putBuffer(int buffer) {
         Prefers.put("buffer", Math.clamp(buffer, MIN_BUFFER, MAX_BUFFER));
+    }
+
+    /**
+     * 剧集列表一行至少显示几项。设置项留空时存 0，这里回落默认值
+     * {@link #DEFAULT_EPISODE_COLUMN}，并压到 {@link #MAX_EPISODE_COLUMN} 以内，
+     * 保证不留空也不会出现 0 列或挤到放不下集名。
+     */
+    public static int getEpisodeColumn() {
+        int column = Prefers.getInt("episode_column", 0);
+        return column <= 0 ? DEFAULT_EPISODE_COLUMN : Math.clamp(column, MIN_COLUMN, MAX_EPISODE_COLUMN);
+    }
+
+    public static void putEpisodeColumn(int column) {
+        Prefers.put("episode_column", Math.clamp(column, 0, MAX_EPISODE_COLUMN));
+    }
+
+    /** 下载列表一行至少显示几项，留空同样回落 {@link #DEFAULT_DOWNLOAD_COLUMN}，上限 {@link #MAX_DOWNLOAD_COLUMN}。 */
+    public static int getDownloadColumn() {
+        int column = Prefers.getInt("download_column", 0);
+        return column <= 0 ? DEFAULT_DOWNLOAD_COLUMN : Math.clamp(column, MIN_COLUMN, MAX_DOWNLOAD_COLUMN);
+    }
+
+    public static void putDownloadColumn(int column) {
+        Prefers.put("download_column", Math.clamp(column, 0, MAX_DOWNLOAD_COLUMN));
+    }
+
+    /** 列数设置项回显：没填过（或存 0）返回空串，输入框就露出默认值占位；旧值超上限的按上限显示。 */
+    public static String getColumnText(String key, int max) {
+        int column = Prefers.getInt(key, 0);
+        return column > 0 ? String.valueOf(Math.min(column, max)) : "";
+    }
+
+    /**
+     * 输入框文本写回偏好：空串与非法内容都按 0（用默认）处理，超出上限按上限存。
+     *
+     * @return 实际存下的值（0 表示用默认），供界面把超限输入回填成上限
+     */
+    public static int putColumnText(String key, String text, int max) {
+        int column = 0;
+        if (text != null && !text.trim().isEmpty()) {
+            try {
+                column = Integer.parseInt(text.trim());
+            } catch (NumberFormatException e) {
+                column = 0;
+            }
+        }
+        column = Math.clamp(column, 0, max);
+        Prefers.put(key, column);
+        return column;
     }
 }

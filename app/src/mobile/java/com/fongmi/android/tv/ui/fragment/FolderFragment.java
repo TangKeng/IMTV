@@ -26,10 +26,11 @@ public class FolderFragment extends BaseFragment {
 
     private Class mType;
 
-    public static FolderFragment newInstance(String key, Class type, int y) {
+    public static FolderFragment newInstance(String key, Class type, int y, int position) {
         Bundle args = new Bundle();
         args.putInt("y", y);
         args.putString("key", key);
+        args.putInt("position", position);
         args.putParcelable("type", type);
         FolderFragment fragment = new FolderFragment();
         fragment.setArguments(args);
@@ -38,6 +39,11 @@ public class FolderFragment extends BaseFragment {
 
     private String getKey() {
         return getArguments().getString("key");
+    }
+
+    /** 在首页分类栏中的位置，用来把分类数据回传给 Hero。 */
+    public int getPosition() {
+        return getArguments().getInt("position", -1);
     }
 
     public Class getType() {
@@ -64,7 +70,7 @@ public class FolderFragment extends BaseFragment {
     @Override
     protected void initView() {
         mType = getType();
-        getChildFragmentManager().beginTransaction().replace(R.id.container, TypeFragment.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder(), getY())).commit();
+        getChildFragmentManager().beginTransaction().replace(R.id.container, TypeFragment.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder(), getY(), getPosition())).commit();
     }
 
     private HashMap<String, String> getExtend() {
@@ -74,7 +80,7 @@ public class FolderFragment extends BaseFragment {
     }
 
     public void openFolder(String typeId, HashMap<String, String> extend) {
-        TypeFragment next = TypeFragment.newInstance(getKey(), typeId, mType.getStyle(), new HashMap<>(extend), mType.isFolder(), getY());
+        TypeFragment next = TypeFragment.newInstance(getKey(), typeId, mType.getStyle(), new HashMap<>(extend), mType.isFolder(), getY(), -1);
         FragmentTransaction ft = getChildFragmentManager().beginTransaction();
         Optional.ofNullable(getChild()).ifPresent(ft::hide);
         ft.add(R.id.container, next);

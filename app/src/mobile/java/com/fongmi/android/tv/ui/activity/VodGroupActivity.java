@@ -130,9 +130,14 @@ public class VodGroupActivity extends BaseActivity implements VodGroupAdapter.Li
 
     @Override
     public void onEdit(VodGroup group) {
+        // 新增还是编辑：create() 已经带了新 id，只能按「是否已落盘」判断
+        boolean created = VodGroupSetting.find(group.getId()) == null;
         editDialog = VodGroupEditDialog.create(this, group, saved -> {
-            Notify.show(R.string.vod_group_saved);
+            // 还没有任何地址在用：新增完直接生效，省掉「先关弹窗再点一次」的步骤
+            boolean auto = created && TextUtils.isEmpty(VodConfig.getUrl());
+            if (!auto) Notify.show(R.string.vod_group_saved);
             refresh();
+            if (auto) apply(saved);
         });
         editDialog.setOnScan(() -> scanLauncher.launch(ScanActivity.create(this))).show();
     }

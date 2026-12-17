@@ -17,7 +17,7 @@ public class Product {
     public static int getColumn(Context context) {
         int count = ResUtil.isLand(context) ? 7 : 5;
         count = count + (ResUtil.isPad() ? 1 : 0);
-        return Math.abs(PlayerSetting.getSize(2) - count);
+        return Math.abs(PlayerSetting.getSize(PlayerSetting.SIZE_MOBILE) - count);
     }
 
     public static int getColumn(Context context, Style style) {

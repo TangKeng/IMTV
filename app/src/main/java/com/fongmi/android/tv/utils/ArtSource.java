@@ -181,17 +181,36 @@ public final class ArtSource {
         return changed;
     }
 
+    /**
+     * 横版剧照（backdrop）的展示地址；索引里没有横版时返回空串。
+     *
+     * <p>首页 Hero 大图是接近 16:9 的横幅，竖版海报会被 centerCrop 裁掉大半张，
+     * 所以 Hero 优先取横版剧照，取不到再退回卡片图。</p>
+     */
+    public static String backdropUrl(String name) {
+        if (TextUtils.isEmpty(name)) return "";
+        TmdbArt art = TmdbStore.find(name);
+        if (art == null || !art.hasBackdrop()) return "";
+        return fileUrl(art.getBackdropFile());
+    }
+
     /** 把索引里的海报写到卡片的展示字段，返回是否有变化。 */
     private static boolean applyArt(Vod vod, TmdbArt art) {
-        File file = art.getCardFile();
-        if (file == null) return false;
+        String url = fileUrl(art.getCardFile());
+        if (TextUtils.isEmpty(url)) return false;
         String oldPic = vod.getArtPic();
+        // 只写独立的展示字段，站源 Vod 的原始 vodPic 保持不变，首页结果缓存才不会被本地地址污染。
+        vod.setArtPic(url);
+        return !vod.getArtPic().equals(oldPic);
+    }
+
+    /** 本地图片文件 → 内嵌服务器的可加载地址。 */
+    private static String fileUrl(File file) {
+        if (file == null) return "";
         // 本地文件走内嵌服务器的 /file/ 路由（GlideUrl 只认 http(s)，不能塞绝对路径）。
         // 拼法与 SpiderTest.sourceUrl 一致：去掉开头的 '/'，避免 /file//data 双斜杠。
-        // 只写独立的展示字段，站源 Vod 的原始 vodPic 保持不变，首页结果缓存才不会被本地地址污染。
         String path = file.getAbsolutePath().replaceFirst("^/", "");
-        vod.setArtPic(Server.get().getAddress("/file/") + Uri.encode(path, "/"));
-        return !vod.getArtPic().equals(oldPic);
+        return Server.get().getAddress("/file/") + Uri.encode(path, "/");
     }
 
     /** 是否有「可用卡片图 + 有效评分」的完整缓存。 */

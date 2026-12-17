@@ -28,8 +28,6 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
         /** 已下载页：打开仅已完成项的查看弹窗。 */
         void onView(VodDownload.Group group);
 
-        void onWatch(VodDownload.Group group);
-
         /** 已下载页左滑删除整部剧的入口。 */
         void onDeleteGroup(VodDownload.Group group);
     }
@@ -93,7 +91,9 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
             // 已下载页用「查看」icon 只看完成项；下载中页保留「管理」文字按钮。
             binding.manage.setVisibility(completedTab ? View.GONE : View.VISIBLE);
             binding.view.setVisibility(completedTab ? View.VISIBLE : View.GONE);
-            binding.image.setOnClickListener(v -> listener.onWatch(group));
+            // 海报不再单独接管点击：点图交给整行（查看 / 管理），避免误触直接开播
+            binding.image.setOnClickListener(null);
+            binding.image.setClickable(false);
             binding.manage.setOnClickListener(v -> listener.onManage(group));
             binding.view.setOnClickListener(v -> listener.onView(group));
 

@@ -25,7 +25,9 @@ import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.activity.CacheManageActivity;
 import com.fongmi.android.tv.ui.activity.VodGroupActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.custom.GuideOverlay;
 import com.fongmi.android.tv.ui.dialog.DeviceConnectDialog;
+import com.fongmi.android.tv.ui.dialog.PlayerSettingDialog;
 import com.fongmi.android.tv.ui.dialog.RestoreDialog;
 import com.fongmi.android.tv.ui.dialog.ThemeDialog;
 import com.fongmi.android.tv.utils.FileUtil;
@@ -39,14 +41,23 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SettingFragment extends BaseFragment implements ThemeDialog.Listener {
+public class SettingFragment extends BaseFragment implements ThemeDialog.Listener, PlayerSettingDialog.Listener {
+
+    /** 首页在没有点播地址时把用户送到这里，并要求对「点播地址」行做一次引导。 */
+    private static boolean pendingGuide;
 
     private FragmentSettingBinding mBinding;
+    private GuideOverlay guide;
     private String[] size;
     private String[] languages;
 
     public static SettingFragment newInstance() {
         return new SettingFragment();
+    }
+
+    /** 由首页入口调用：切到设置页后对「点播地址」行播放一次引导动画。 */
+    public static void requestGuide() {
+        pendingGuide = true;
     }
 
     private String getThemeText() {
@@ -90,7 +101,7 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
         mBinding.themeColorText.setText(getThemeText());
         mBinding.dohText.setText(getDohList()[getDohIndex()]);
         mBinding.incognitoText.setText(Setting.getSwitch(Setting.isIncognito()));
-        mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize(2)]);
+        mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize(PlayerSetting.SIZE_MOBILE)]);
         mBinding.languageText.setText((languages = ResUtil.getStringArray(R.array.select_language))[LanguageSetting.getIndex()]);
     }
 
@@ -155,11 +166,43 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
     }
 
     private void onVodGroup(View view) {
+        hideGuide();
         VodGroupActivity.start(requireActivity());
     }
 
+    /** 空配置引导：气泡 + 高亮圈，用户手动点了这一行或离屏就收掉。 */
+    private void showGuide() {
+        if (!pendingGuide || !isAdded() || getView() == null) return;
+        pendingGuide = false;
+        hideGuide();
+        // 等切换动画与布局稳定后取控件坐标
+        mBinding.vodGroup.postDelayed(() -> {
+            if (!isAdded() || getView() == null) return;
+            guide = GuideOverlay.show(requireActivity(), mBinding.vodGroup, getString(R.string.setting_guide_vod));
+        }, 420);
+    }
+
+    private void hideGuide() {
+        if (guide != null) {
+            guide.dismiss();
+            guide = null;
+        }
+    }
+
+    /** 播放设置改为对话框：内容与播放器侧滑面板共用同一份布局。 */
     private void onPlayer(View view) {
-        getRoot().change(2);
+        PlayerSettingDialog.create().listener(this).show(this);
+    }
+
+    /** 解码设置仍是独立页面，从对话框进入后由系统返回键回到设置主页。 */
+    @Override
+    public void onDecode() {
+        getRoot().change(5);
+    }
+
+    @Override
+    public void onPreload() {
+        getRoot().change(4);
     }
 
     private void onModule(View view) {
@@ -180,7 +223,7 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
     }
 
     private void setSize(View view) {
-        new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.setting_size).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(size, PlayerSetting.getSize(2), (dialog, which) -> {
+        new MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.setting_size).setNegativeButton(R.string.dialog_negative, null).setSingleChoiceItems(size, PlayerSetting.getSize(PlayerSetting.SIZE_MOBILE), (dialog, which) -> {
             mBinding.sizeText.setText(size[which]);
             PlayerSetting.putSize(which);
             RefreshEvent.size();
@@ -274,9 +317,31 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        showGuide();
+    }
+
+    @Override
+    public void onDestroyView() {
+        hideGuide();
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onPause() {
+        hideGuide();
+        super.onPause();
+    }
+
+    @Override
     public void onHiddenChanged(boolean hidden) {
-        if (hidden) return;
+        if (hidden) {
+            hideGuide();
+            return;
+        }
         setCacheText();
         setVodGroupText();
+        showGuide();
     }
 }

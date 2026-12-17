@@ -16,12 +16,14 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogCompletedEpisodeBinding;
 import com.fongmi.android.tv.download.VodDownload;
+import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -60,7 +62,7 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
     protected void initView() {
         for (Download item : group.items) if (item.state == Download.STATE_COMPLETED) done.add(item);
         done.sort(Comparator.comparingInt(a -> number(VodDownload.meta(a.request.data).episodeName)));
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), 6));
+        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), PlayerSetting.getDownloadColumn()));
         binding.recycler.setAdapter(new Adapter());
         binding.count.setText(String.valueOf(done.size()));
         binding.tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -112,6 +114,8 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
                 .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
                     VodDownload.get().remove(item.request.id);
                     done.remove(item);
+                    // 这一集是该剧最后一份缓存时，最近观看里那条也一起清掉
+                    VodDownload.clearHistoryIfEmpty(group, Collections.singletonList(item.request.id));
                     binding.count.setText(String.valueOf(done.size()));
                     binding.recycler.getAdapter().notifyDataSetChanged();
                     rebuildTabs();

@@ -20,4 +20,7 @@
 
     <!-- 分类导航条：非当前页胶囊底（覆盖 main 的深色 type_chip_normal） -->
     <color name="type_chip_normal">#E9E5DA</color>
+
+    <!-- Hero 轮播指示块：非当前位半透明白（需压在大图上可辨） -->
+    <color name="hero_dot_off">#59FFFFFF</color>
 </resources>

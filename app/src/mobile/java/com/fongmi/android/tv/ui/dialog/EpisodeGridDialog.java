@@ -12,6 +12,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.databinding.DialogEpisodeGridBinding;
+import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
 import com.fongmi.android.tv.ui.fragment.EpisodeFragment;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -75,10 +76,12 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
 
     private void setSpanCount() {
         int avg = (int) Math.ceil(episodes.stream().mapToInt(e -> e.getName().length()).average().orElse(0));
-        if (avg >= 12) spanCount = 1;
-        else if (avg >= 8) spanCount = 2;
+        // 侧滑面板比底部弹层窄，片名再长也保留两列（产品要求：一行至少两列）。
+        if (avg >= 8) spanCount = 2;
         else if (avg >= 4) spanCount = 3;
         else if (avg >= 2) spanCount = 4;
+        // 「播放设置 - 剧集列表列数」是下限，自动算出的列数不够时按设置值补足
+        spanCount = Math.max(spanCount, PlayerSetting.getEpisodeColumn());
         itemCount = spanCount * (ResUtil.isLand(requireActivity()) ? 5 : 10);
     }
 

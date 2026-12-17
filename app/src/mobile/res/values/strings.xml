@@ -144,6 +144,7 @@
     <string name="vod_group_title">VOD Address Groups</string>
     <string name="vod_group_entry">VOD Address</string>
     <string name="vod_group_count">%1$d groups</string>
+    <string name="setting_guide_vod">Set your VOD address here</string>
     <string name="vod_group_empty">No groups yet. Tap Add to create a named switching profile.</string>
     <string name="vod_group_add">Add group</string>
     <string name="vod_group_edit">Edit group</string>
@@ -171,7 +172,6 @@
     <string name="vod_group_empty_hint">No VOD groups yet. Add one in Settings first.</string>
     <string name="home_hero_tag">IMTV PICK</string>
     <string name="home_hero_play">Play now</string>
-    <string name="home_section_hot">Trending</string>
     <string name="home_section_more">More ›</string>
     <string name="vod_group_home_tag">Home · %1$s</string>
     <string name="vod_group_parse_tag">Parse · %1$s</string>

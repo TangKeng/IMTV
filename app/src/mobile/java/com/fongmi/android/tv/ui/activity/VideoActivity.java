@@ -93,7 +93,6 @@ import com.fongmi.android.tv.ui.custom.CustomMovement;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.CastDialog;
 import com.fongmi.android.tv.ui.dialog.ChapterDialog;
-import com.fongmi.android.tv.ui.dialog.ControlDialog;
 import com.fongmi.android.tv.ui.dialog.DanmakuDialog;
 import com.fongmi.android.tv.ui.dialog.DecoderSettingDialog;
 import com.fongmi.android.tv.ui.dialog.EditionDialog;
@@ -103,6 +102,7 @@ import com.fongmi.android.tv.ui.dialog.CacheEpisodeDialog;
 import com.fongmi.android.tv.ui.dialog.InfoDialog;
 import com.fongmi.android.tv.ui.dialog.ParseDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerEngineDialog;
+import com.fongmi.android.tv.ui.dialog.PlayerSettingDialog;
 import com.fongmi.android.tv.ui.dialog.ReceiveDialog;
 import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
@@ -125,7 +125,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, ControlDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener, com.fongmi.android.tv.ui.activity.PlayerDialogHost {
+public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, PlayerSettingDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener, com.fongmi.android.tv.ui.activity.PlayerDialogHost {
 
     private ActivityVideoBinding mBinding;
     private VideoViewModel mViewModel;
@@ -1174,8 +1174,21 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mVod.prevEpisode(true);
     }
 
+    /** 右上角设置按钮：从右侧滑出「播放设置」，与设置页共用同一份内容。 */
     private void onSetting() {
-        ControlDialog.create().parent(mBinding).parse(isUseParse()).player(player()).show(this);
+        PlayerSettingDialog.create().inPlayer().listener(this).show(this);
+        hideControl();
+    }
+
+    /** 播放器内的解码设置继续用解码弹窗，不跳转到设置页。 */
+    @Override
+    public void onDecode() {
+        DecoderSettingDialog.create().show(this);
+    }
+
+    /** 预加载属于设置页的全局项，播放器面板里不提供入口。 */
+    @Override
+    public void onPreload() {
     }
 
     private void onLock() {
@@ -1439,7 +1452,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         if (isDiscMenuActive()) updatePlayControl(isPlayingForControls());
         updateDiscMenuVisibility();
         mBinding.control.danmaku.setVisibility(isLock() || !player().haveDanmaku() ? View.GONE : View.VISIBLE);
-        mBinding.control.setting.setVisibility(mHistory == null || isFullscreen() ? View.GONE : View.VISIBLE);
+        // 设置入口在竖屏详情与全屏播放器里都保留，点击后侧滑出「播放设置」
+        mBinding.control.setting.setVisibility(mHistory == null ? View.GONE : View.VISIBLE);
         mBinding.control.right.rotate.setVisibility(isFullscreen() && !isLock() && !portraitPlayer ? View.VISIBLE : View.GONE);
         mBinding.control.keep.setVisibility(mHistory == null || isFullscreen() ? View.GONE : View.VISIBLE);
         mBinding.control.action.getRoot().setVisibility(isFullscreen() ? View.VISIBLE : View.GONE);

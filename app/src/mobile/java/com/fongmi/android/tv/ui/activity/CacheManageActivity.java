@@ -160,24 +160,20 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
     }
 
     @Override
-    public void onWatch(VodDownload.Group group) {
-        if (group.vodId.isEmpty()) {
-            com.fongmi.android.tv.utils.Notify.show(getString(R.string.download_no_source));
-            return;
-        }
-        VideoActivity.start(this, group.siteKey, group.vodId, group.title, group.pic);
-    }
-
-    @Override
     public void onDeleteGroup(VodDownload.Group group) {
         String name = group.title.isEmpty() ? getString(R.string.download_episodes_total, group.episodeTotal()) : group.title;
         new MaterialAlertDialogBuilder(this)
                 .setMessage(getString(R.string.download_delete_one_confirm, name))
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    List<String> removed = new ArrayList<>();
                     for (Download item : new ArrayList<>(group.items)) {
-                        if (item.state == Download.STATE_COMPLETED) VodDownload.get().remove(item.request.id);
+                        if (item.state != Download.STATE_COMPLETED) continue;
+                        removed.add(item.request.id);
+                        VodDownload.get().remove(item.request.id);
                     }
+                    // 缓存删干净了，最近观看里那条也一起清掉
+                    VodDownload.clearHistoryIfEmpty(group, removed);
                     refresh();
                 }).show();
     }

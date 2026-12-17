@@ -14,6 +14,7 @@ import androidx.fragment.app.FragmentStatePagerAdapter;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
@@ -25,7 +26,6 @@ import com.fongmi.android.tv.bean.Value;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.bean.VodGroup;
 import com.fongmi.android.tv.databinding.FragmentVodBinding;
-import com.fongmi.android.tv.databinding.ViewHomeHeroBinding;
 import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
@@ -36,8 +36,10 @@ import com.fongmi.android.tv.impl.SiteListener;
 import com.fongmi.android.tv.setting.VodGroupSetting;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
+import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.activity.KeepActivity;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
+import com.fongmi.android.tv.ui.adapter.HeroAdapter;
 import com.fongmi.android.tv.ui.adapter.TypeAdapter;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
@@ -45,6 +47,7 @@ import com.fongmi.android.tv.ui.dialog.FilterDialog;
 import com.fongmi.android.tv.ui.dialog.LinkDialog;
 import com.fongmi.android.tv.ui.dialog.ReceiveDialog;
 import com.fongmi.android.tv.ui.dialog.SiteDialog;
+import com.fongmi.android.tv.utils.ArtSource;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -54,18 +57,27 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class VodFragment extends BaseFragment implements SiteListener, FilterListener, TypeAdapter.OnClickListener {
 
+    /** Hero 横滑最多展示多少条：首页前 5 条够翻，再多会喧宾夺主。 */
+    private static final int HERO_MAX = 5;
+
     private FragmentVodBinding mBinding;
-    private ViewHomeHeroBinding mHero;
     private SiteViewModel mViewModel;
     private TypeAdapter mAdapter;
+    private HeroAdapter mHeroAdapter;
+    /** 各分类首页数据的缓存：position -> 该分类首屏 Result，用来在切分类时立刻换 Hero。 */
+    private final Map<Integer, Result> mHeroResults = new HashMap<>();
     private Result mResult;
-    private Vod mHeroVod;
+    private final ArtSource.Listener mArtListener = this::onArtChanged;
 
     public static VodFragment newInstance() {
         return new VodFragment();
@@ -86,16 +98,15 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         mBinding = FragmentVodBinding.inflate(inflater, container, false);
-        mHero = ViewHomeHeroBinding.bind(mBinding.hero.getRoot());
         return mBinding;
     }
 
     @Override
     protected void initView() {
         EventBus.getDefault().register(this);
+        ArtSource.register(mArtListener);
         mBinding.title.setSelected(true);
-        mHero.getRoot().setOnClickListener(view -> onHero());
-        mHero.heroPlay.setOnClickListener(view -> onHero());
+        setHeroPager();
         setRecyclerView();
         setViewModel();
         showProgress();
@@ -118,6 +129,7 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
                 mBinding.type.smoothScrollToPosition(position);
                 mAdapter.setSelected(position);
                 setFabVisible(position);
+                setHeroFor(position);
             }
         });
     }
@@ -136,41 +148,72 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
 
     private void setAdapter(Result result) {
         mAdapter.addAll(mResult = result);
+        mHeroResults.put(0, result);
         mBinding.pager.getAdapter().notifyDataSetChanged();
-        setHero(result);
+        if (mBinding.pager.getCurrentItem() == 0) setHeroOrHide(result);
         setFabVisible(0);
         hideProgress();
         showContent();
     }
 
-    /** 首页 Hero 取当前站点首部影片：海报、片名、类型/年份/备注，点击即进入播放。 */
-    private void setHero(Result result) {
-        Vod first = result == null ? null : result.getVod();
-        if (first == null || first.isAction() || first.isFolder() || TextUtils.isEmpty(first.getName())) {
-            mHeroVod = null;
-            mHero.getRoot().setVisibility(View.GONE);
-            return;
-        }
-        mHeroVod = first;
-        mHero.getRoot().setVisibility(View.VISIBLE);
-        ImgUtil.load(first.getName(), first.getDisplayPic(), mHero.heroPic, true);
-        mHero.heroName.setText(first.getName());
-        StringBuilder meta = new StringBuilder();
-        if (!TextUtils.isEmpty(first.getTypeName())) meta.append(first.getTypeName());
-        if (!TextUtils.isEmpty(first.getYear())) {
-            if (meta.length() > 0) meta.append(" · ");
-            meta.append(first.getYear());
-        }
-        if (!TextUtils.isEmpty(first.getRemarks())) {
-            if (meta.length() > 0) meta.append(" · ");
-            meta.append(first.getRemarks());
-        }
-        mHero.heroMeta.setText(meta.toString());
+    /** Hero 横滑容器：1 页 1 部影片，指示点跟随翻页。 */
+    private void setHeroPager() {
+        mHeroAdapter = new HeroAdapter(item -> VideoActivity.start(requireActivity(), getHome().getKey(), item, null));
+        mBinding.heroPager.setAdapter(mHeroAdapter);
+        mBinding.heroPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                setHeroDots(position);
+            }
+        });
     }
 
-    private void onHero() {
-        if (mHeroVod == null) return;
-        VideoActivity.start(requireActivity(), getHome().getKey(), mHeroVod, null);
+    /** 用某个分类的首页结果刷新 Hero；没有可用条目时不改动当前 Hero（返回 false）。 */
+    private boolean setHero(Result result) {
+        List<Vod> items = new ArrayList<>();
+        for (Vod item : result == null ? Collections.<Vod>emptyList() : result.getList()) {
+            if (items.size() >= HERO_MAX) break;
+            if (item == null || item.isAction() || item.isFolder() || TextUtils.isEmpty(item.getName())) continue;
+            items.add(item);
+        }
+        if (items.isEmpty()) return false;
+        mHeroAdapter.setItems(items);
+        mBinding.hero.setVisibility(View.VISIBLE);
+        mBinding.heroPager.setCurrentItem(0, false);
+        setHeroDots(0);
+        // Hero 大图优先用横版剧照：先把这几部的横版补齐，落库后由 mArtListener 就地刷新。
+        List<String> titles = new ArrayList<>();
+        for (Vod item : items) titles.add(item.getName());
+        ArtSource.enqueue(titles);
+        return true;
+    }
+
+    /** 首屏数据：有片单就展示 Hero，确实空的时候才收起。 */
+    private void setHeroOrHide(Result result) {
+        if (setHero(result)) return;
+        mHeroAdapter.setItems(Collections.emptyList());
+        mBinding.hero.setVisibility(View.GONE);
+    }
+
+    /** 指示块：正方形，略大于常见圆点，选中用主题朱砂渐变；只有一条时不显示。 */
+    private void setHeroDots(int selected) {
+        mBinding.heroDots.setDots(mHeroAdapter.size(), selected);
+    }
+
+    /** 切到某个分类：有缓存就立刻换 Hero；没有则保持当前 Hero 不动，等该分类数据回来再换，避免中间态。 */
+    private void setHeroFor(int position) {
+        Result cached = mHeroResults.get(position);
+        if (cached != null) setHero(cached);
+    }
+
+    /** 分类页首屏数据到达（由 TypeFragment 回调）：缓存并按需即时刷新 Hero，空结果不覆盖当前 Hero。 */
+    void onCategoryResult(int position, Result result) {
+        mHeroResults.put(position, result);
+        if (mBinding != null && mBinding.pager.getCurrentItem() == position) setHero(result);
+    }
+
+    private void onArtChanged() {
+        if (mHeroAdapter != null) mHeroAdapter.notifyArtChanged();
     }
 
     private void setFabVisible(int position) {
@@ -203,10 +246,25 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         return true;
     }
 
+    /** 还没有任何点播地址在用：把用户送到设置页并高亮「点播地址」。 */
+    private boolean needConfig() {
+        return TextUtils.isEmpty(VodConfig.getUrl());
+    }
+
+    private void onNeedConfig() {
+        if (!(requireActivity() instanceof HomeActivity home)) return;
+        SettingFragment.requestGuide();
+        home.change(1);
+    }
+
     private void onLogo(View view) {
+        if (needConfig()) {
+            onNeedConfig();
+            return;
+        }
         List<VodGroup> groups = VodGroupSetting.getAll();
         if (groups.isEmpty()) {
-            Notify.show(R.string.vod_group_empty_hint);
+            onNeedConfig();
             return;
         }
         String[] names = new String[groups.size()];
@@ -255,6 +313,10 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     }
 
     private void onSite(View view) {
+        if (needConfig()) {
+            onNeedConfig();
+            return;
+        }
         SiteDialog.create().change().show(this);
     }
 
@@ -280,19 +342,20 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     private void hideContent() {
         mBinding.type.setVisibility(View.INVISIBLE);
         mBinding.pager.setVisibility(View.INVISIBLE);
-        mHero.getRoot().setVisibility(View.GONE);
+        mBinding.hero.setVisibility(View.GONE);
     }
 
     private void showContent() {
         mBinding.type.setVisibility(View.VISIBLE);
         mBinding.pager.setVisibility(View.VISIBLE);
-        if (mHeroVod != null) mHero.getRoot().setVisibility(View.VISIBLE);
+        if (mHeroAdapter.getItemCount() > 0) mBinding.hero.setVisibility(View.VISIBLE);
     }
 
     private void homeContent() {
         showProgress();
         setFabVisible(0);
         mAdapter.clear();
+        mHeroResults.clear();
         mViewModel.homeContent();
         mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
     }
@@ -369,6 +432,7 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     public void onDestroyView() {
         super.onDestroyView();
         EventBus.getDefault().unregister(this);
+        ArtSource.unregister(mArtListener);
     }
 
     class PageAdapter extends FragmentStatePagerAdapter {
@@ -381,7 +445,7 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         @Override
         public Fragment getItem(int position) {
             Class type = mAdapter.get(position);
-            return FolderFragment.newInstance(getHome().getKey(), type, 4);
+            return FolderFragment.newInstance(getHome().getKey(), type, 4, position);
         }
 
         @Override

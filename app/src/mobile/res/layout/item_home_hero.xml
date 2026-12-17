@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  首页 Hero 推荐大图卡（纸感片单）
-  叠在影片海报上的文字固定用白色（不主题化），底部渐变保证可读。
-  数据来自首页 Result 的第一条影片，点击即进入播放。
+  首页 Hero 轮播的单张卡片（纸感片单）
+  叠在影片海报 / 横版剧照上的文字固定用白色（不主题化），底部渐变保证可读。
+  数据来自首页 Result 的前 5 条影片，点击即进入播放。
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/hero"
+    android:id="@+id/heroCard"
     android:layout_width="match_parent"
-    android:layout_height="168dp"
+    android:layout_height="match_parent"
     android:background="@drawable/shape_item"
-    android:padding="0dp"
     android:clickable="true"
-    android:focusable="true"
-    tools:visibility="visible">
+    android:focusable="true">
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/heroPic"
@@ -47,12 +45,18 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
+        <!--
+          片名右侧留出「立即播放」按钮的宽度：标题与按钮同在下缘，不留白时长片名会被按钮压住。
+          最多两行，超长由 Java 侧按字数缩字号，避免整行标题被省略号吃掉。
+        -->
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/heroName"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="104dp"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
             android:shadowColor="#99000000"
             android:shadowRadius="6"
             android:textColor="@color/white"
@@ -62,9 +66,10 @@
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/heroMeta"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
+            android:layout_marginEnd="96dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/white_80"

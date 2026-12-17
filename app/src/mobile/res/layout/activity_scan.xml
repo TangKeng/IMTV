@@ -10,4 +10,33 @@
         android:layout_height="match_parent"
         app:zxing_scanner_layout="@layout/view_scanner" />
 
+    <!-- 扫码页全屏无系统栏，左上角给一个显式返回，省得用户只会用侧滑/返回手势 -->
+    <ImageButton
+        android:id="@+id/back"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/shape_scan_gallery"
+        android:contentDescription="@string/scan_back"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_arrow_back" />
+
+    <!-- 从相册选一张二维码图片识别：相机扫不了截图、别人发来的码时用 -->
+    <ImageButton
+        android:id="@+id/gallery"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="72dp"
+        android:background="@drawable/shape_scan_gallery"
+        android:contentDescription="@string/scan_gallery"
+        android:padding="16dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_action_image"
+        android:tint="@color/white" />
+
 </FrameLayout>

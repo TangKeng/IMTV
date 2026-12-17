@@ -28,8 +28,18 @@ android {
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
         ndkVersion = "28.2.13676358"
-        versionCode project.findProperty('appVersionCode')?.toInteger() ?: 587
-        versionName project.findProperty('appVersionName') ?: "5.8.7"
+        // 版本号：CI 通过 -PappVersionName/-PappVersionCode 传入；本地未传时按当前北京时间现算，
+        // 避免反复产出同一个 587 / 5.8.7（装到新版本机器上会被当成降级而拒绝安装）。
+        def versionArgs = project.findProperty('appVersionName') != null || project.findProperty('appVersionCode') != null
+        if (versionArgs) {
+            versionCode project.findProperty('appVersionCode')?.toInteger() ?: 587
+            versionName project.findProperty('appVersionName') ?: "5.8.7"
+        } else {
+            def now = new Date()
+            def stamp = now.format('yyyyMMdd.HHmmss', TimeZone.getTimeZone('Asia/Shanghai'))
+            versionCode((int) (now.time / 1000L - 1700000000L))
+            versionName "5.8.7.IMTV.${stamp}"
+        }
         manifestPlaceholders.runtimeCatalog = providers.gradleProperty('tvRuntimeCatalog').getOrElse('https://github.com/FongMi/Release/releases/download/module/catalog.json')
         javaCompileOptions {
             annotationProcessorOptions {

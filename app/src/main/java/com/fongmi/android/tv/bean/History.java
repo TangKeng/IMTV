@@ -141,6 +141,23 @@ public class History implements Diffable<History> {
         Task.executeSerial(() -> AppDatabase.get().getHistoryDao().delete());
     }
 
+    /**
+     * 清掉某部剧的观看记录：离线缓存被删除后调用，避免首页「最近观看」残留一部已经没有缓存的片。
+     *
+     * <p>首页最近观看跨站点共用，所以不按 cid 过滤，而是按 siteKey + vodId 精确匹配；
+     * siteKey 为空时只按 vodId 匹配（兼容早期没有站点 key 的记录）。</p>
+     */
+    public static void clear(String siteKey, String vodId) {
+        if (TextUtils.isEmpty(vodId)) return;
+        Task.executeSerial(() -> {
+            for (History history : AppDatabase.get().getHistoryDao().findAll()) {
+                if (!vodId.equals(history.getVodId())) continue;
+                if (!TextUtils.isEmpty(siteKey) && !siteKey.equals(history.getSiteKey())) continue;
+                history.delete();
+            }
+        });
+    }
+
     public static void sync(List<History> targets) {
         targets.forEach(History::sync);
     }

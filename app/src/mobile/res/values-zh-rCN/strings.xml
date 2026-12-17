@@ -144,6 +144,7 @@
     <string name="vod_group_title">点播地址切换管理组</string>
     <string name="vod_group_entry">点播地址</string>
     <string name="vod_group_count">%1$d 组</string>
+    <string name="setting_guide_vod">点这里设置点播地址</string>
     <string name="vod_group_empty">暂无管理组，点击下方「新增管理组」创建命名切换方案</string>
     <string name="vod_group_add">新增管理组</string>
     <string name="vod_group_edit">编辑管理组</string>
@@ -171,7 +172,6 @@
     <string name="vod_group_empty_hint">暂无点播组，请先在设置中添加</string>
     <string name="home_hero_tag">IMTV 精选</string>
     <string name="home_hero_play">立即播放</string>
-    <string name="home_section_hot">正在热播</string>
     <string name="home_section_more">更多 ›</string>
     <string name="vod_group_home_tag">首页 · %1$s</string>
     <string name="vod_group_parse_tag">解析 · %1$s</string>

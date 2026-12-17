@@ -27,6 +27,7 @@ import com.fongmi.android.tv.databinding.AdapterCacheEpisodeBinding;
 import com.fongmi.android.tv.databinding.DialogCacheEpisodeBinding;
 import com.fongmi.android.tv.download.VodDownload;
 import com.fongmi.android.tv.download.VodDownloadResolver;
+import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.activity.CacheManageActivity;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -104,7 +105,8 @@ public class CacheEpisodeDialog extends BaseBottomSheetDialog {
 
     @Override
     protected void initView() {
-        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), 6));
+        // 列数取「播放设置 - 下载列表列数」，默认六列
+        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), PlayerSetting.getDownloadColumn()));
         binding.recycler.setAdapter(adapter = new Adapter());
         setTabs();
         updateAddText();

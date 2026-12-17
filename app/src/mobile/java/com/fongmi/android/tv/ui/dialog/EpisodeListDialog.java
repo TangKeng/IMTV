@@ -7,10 +7,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.databinding.DialogEpisodeListBinding;
+import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
 import com.fongmi.android.tv.ui.base.ViewType;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -22,6 +24,8 @@ public class EpisodeListDialog extends BaseSideSheetDialog implements EpisodeAda
     private DialogEpisodeListBinding binding;
     private EpisodeAdapter adapter;
     private List<Episode> episodes;
+    /** 每行列数：取「播放设置 - 剧集列表列数」，默认两列，宽度按同值推算。 */
+    private int span;
 
     public static EpisodeListDialog create() {
         return new EpisodeListDialog();
@@ -37,6 +41,11 @@ public class EpisodeListDialog extends BaseSideSheetDialog implements EpisodeAda
         show(activity.getSupportFragmentManager(), null);
     }
 
+    private int span() {
+        if (span <= 0) span = PlayerSetting.getEpisodeColumn();
+        return span;
+    }
+
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
         return binding = DialogEpisodeListBinding.inflate(inflater, container, false);
@@ -44,18 +53,22 @@ public class EpisodeListDialog extends BaseSideSheetDialog implements EpisodeAda
 
     @Override
     protected int getWidth() {
-        // 列表项显示 desc + name；按完整文本 + 各项 padding/margin 计算宽度，避免被省略号截断。
-        // 用 15sp + 安全余量测量以覆盖不同字体/字重的实际宽度（Paint 默认字体比 MaterialTextView 窄）。
-        int padding = ResUtil.dp2px(10) * 2 + ResUtil.dp2px(6) * 2 + ResUtil.dp2px(10) * 2;
-        int content = ResUtil.dp2px(72);
+        // 网格：先按最长一条剧集名算出单列宽度，再乘列数得到面板宽度，
+        // 保证「第 xx 集」不被省略号截断的同时，一行至少放得下设定好的列数。
+        int itemPadding = ResUtil.dp2px(10) * 2;   // 项内左右 padding
+        int itemMargin = ResUtil.dp2px(6) * 2;     // 项左右 margin
+        int recyclerPadding = ResUtil.dp2px(10) * 2;
+        int column = ResUtil.dp2px(72);
         if (episodes != null) {
             for (Episode item : episodes) {
                 String text = item.getDesc().concat(item.getName());
-                content = Math.max(content, ResUtil.getTextWidth(text, 15) + ResUtil.dp2px(8));
+                // 15sp + 安全余量：覆盖不同字体/字重，Paint 测量比 MaterialTextView 偏窄
+                column = Math.max(column, ResUtil.getTextWidth(text, 15) + itemPadding + ResUtil.dp2px(4));
             }
         }
+        int width = recyclerPadding + span() * (column + itemMargin);
         int maxWidth = (int) (ResUtil.getScreenWidth() * 0.85f);
-        return Math.min(content + padding, maxWidth);
+        return Math.min(width, maxWidth);
     }
 
     @Override
@@ -68,6 +81,7 @@ public class EpisodeListDialog extends BaseSideSheetDialog implements EpisodeAda
     private void setRecyclerView() {
         binding.recycler.setHasFixedSize(true);
         binding.recycler.setItemAnimator(null);
+        binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), span()));
         binding.recycler.setAdapter(adapter = new EpisodeAdapter(this, ViewType.GRID_POPUP));
     }
 

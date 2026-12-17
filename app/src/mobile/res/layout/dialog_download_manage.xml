@@ -24,7 +24,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@null"
             android:padding="10dp"
-            android:src="@drawable/ic_arrow_back"
+            android:src="@drawable/ic_arrow_drop_down"
             app:tint="?attr/colorOnSurface" />
 
         <com.google.android.material.textview.MaterialTextView

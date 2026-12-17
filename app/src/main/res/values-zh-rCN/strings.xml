@@ -248,6 +248,8 @@
     <!-- Setting -->
     <string name="setting_vod">点播</string>
     <string name="setting_player">播放设置</string>
+    <string name="player_setting_done">完成</string>
+    <string name="player_setting_timer">定时关闭</string>
     <string name="setting_module">模块管理</string>
     <string name="setting_danmaku">弹幕设置</string>
     <string name="setting_incognito">无痕模式</string>
@@ -329,6 +331,11 @@
     <string name="player_auto_play">自动播放</string>
     <string name="player_auto_play_hint">打开详情后自动起播（仅在线流播）</string>
     <string name="player_preload_setting">预载设置</string>
+    <string name="player_episode_column">剧集列表列数</string>
+    <string name="player_episode_column_hint">一行至少显示几集，留空用默认 2，最多 5</string>
+    <string name="player_download_column">下载列表列数</string>
+    <string name="player_download_column_hint">一行至少显示几项，留空用默认 5，最多 8</string>
+    <string name="player_column_unit">列</string>
     <string name="player_preload">预载</string>
     <string name="player_preload_next">预载下集</string>
     <string name="player_preload_decoder">解码预热</string>
@@ -368,6 +375,10 @@
 
     <!-- Error -->
     <string name="file_export_success">文件已导出</string>
+    <string name="scan_gallery">从相册选图</string>
+    <string name="scan_back">返回</string>
+    <string name="scan_gallery_none">图片里没有识别到二维码</string>
+    <string name="scan_gallery_unreadable">这张图片读取失败，换一张试试</string>
     <string name="error_config_get">配置取得失败</string>
     <string name="error_spider_load">爬虫加载失败</string>
     <string name="error_file_open">无法打开文件</string>
@@ -392,6 +403,7 @@
     <!-- Update -->
     <string name="update_version">发现新版本 <xliff:g name="name">%s</xliff:g></string>
     <string name="update_check">正在检测更新…</string>
+    <string name="update_latest">已是最新版本</string>
     <string name="update_confirm">更新</string>
     <string name="update_background">后台下载</string>
     <string name="update_downloading">正在下载更新…</string>

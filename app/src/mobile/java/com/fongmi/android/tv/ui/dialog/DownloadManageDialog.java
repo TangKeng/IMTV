@@ -34,6 +34,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -168,7 +169,10 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
                 .setMessage(getString(R.string.download_delete_confirm, count))
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
-                    for (String id : selected) VodDownload.get().remove(id);
+                    List<String> removed = new ArrayList<>(selected);
+                    for (String id : removed) VodDownload.get().remove(id);
+                    // 缓存删干净了，最近观看里那条也一起清掉
+                    VodDownload.clearHistoryIfEmpty(group, removed);
                     selected.clear();
                     refresh();
                 }).show();
@@ -180,6 +184,8 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
                     VodDownload.get().remove(item.request.id);
+                    // 这是该剧最后一份缓存时，最近观看里那条也一起清掉
+                    VodDownload.clearHistoryIfEmpty(group, Collections.singletonList(item.request.id));
                     refresh();
                 }).show();
     }
