@@ -96,6 +96,11 @@ public class FolderFragment extends BaseFragment {
         Optional.ofNullable(getChild()).ifPresent(TypeFragment::onRefresh);
     }
 
+    /** 首页「推荐」页用父级结果铺数据，父级数据后到时调用它重铺一次（不再发请求）。 */
+    public void refreshHome() {
+        Optional.ofNullable(getChild()).ifPresent(TypeFragment::refreshHome);
+    }
+
     public void scrollToTop() {
         Optional.ofNullable(getChild()).ifPresent(TypeFragment::scrollToTop);
     }

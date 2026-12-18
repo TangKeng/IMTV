@@ -209,6 +209,11 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         else getVideo();
     }
 
+    /** 父级（VodFragment）数据到位后，首页页用最新结果重铺一次，不发网络请求。 */
+    public void refreshHome() {
+        if (isHome()) getVideo();
+    }
+
     @Override
     public boolean onLoadMore(String page) {
         if (isHome()) return false;

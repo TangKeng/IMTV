@@ -17,6 +17,9 @@ import java.util.List;
 
 public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
 
+    /** 首页伪分类的 typeId：分类条上它不是站点真实分类。 */
+    private static final String HOME_ID = "home";
+
     private final OnClickListener listener;
     private final List<Class> mItems;
 
@@ -33,7 +36,7 @@ public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
     private Class home() {
         Class type = new Class();
         type.setTypeName(ResUtil.getString(R.string.vod_home));
-        type.setTypeId("home");
+        type.setTypeId(HOME_ID);
         return type;
     }
 
@@ -43,10 +46,26 @@ public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
     }
 
     public void addAll(Result result) {
-        mItems.addAll(result.getTypes());
+        List<Class> types = result.getTypes();
+        // 同一批分类重复投递（缓存先顶上 + 后台静默刷新、或一次重建里两路事件）时忽略，
+        // 否则「推荐」会被插两遍，分类条上出现两个推荐。
+        if (sameTypes(types)) return;
+        mItems.clear();
+        mItems.addAll(types);
         if (!result.getList().isEmpty()) mItems.add(0, home());
         if (!mItems.isEmpty()) mItems.get(0).setSelected(true);
         notifyDataSetChanged();
+    }
+
+    /** 当前分类列表（跳过开头伪装的首页项）与即将加入的分类是否完全一致。 */
+    private boolean sameTypes(List<Class> types) {
+        int offset = !mItems.isEmpty() && HOME_ID.equals(mItems.get(0).getTypeId()) ? 1 : 0;
+        if (mItems.size() - offset != types.size()) return false;
+        for (int i = 0; i < types.size(); i++) {
+            Class next = types.get(i);
+            if (next == null || !next.getTypeId().equals(mItems.get(offset + i).getTypeId())) return false;
+        }
+        return true;
     }
 
     public void setSelected(int position) {

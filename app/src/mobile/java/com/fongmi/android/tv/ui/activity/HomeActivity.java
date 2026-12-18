@@ -32,7 +32,6 @@ import com.fongmi.android.tv.setting.ThemeStyle;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
-import com.fongmi.android.tv.ui.fragment.SettingDecodeFragment;
 import com.fongmi.android.tv.ui.fragment.SettingFragment;
 import com.fongmi.android.tv.ui.fragment.SettingPreloadFragment;
 import com.fongmi.android.tv.ui.fragment.VodFragment;
@@ -130,15 +129,14 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     /**
-     * 页面编号：0 点播 / 1 设置 / 4 预加载 / 5 解码 / 6 模块。
-     * 「播放设置」「弹幕设置」改为对话框后不再占用页面编号。
+     * 页面编号：0 点播 / 1 设置 / 4 预加载 / 6 模块。
+     * 「播放设置」「解码设置」「弹幕设置」改为对话框，不再占用页面编号。
      */
     private Fragment createFragment(int position) {
         return switch (position) {
             case 0 -> VodFragment.newInstance();
             case 1 -> SettingFragment.newInstance();
             case 4 -> SettingPreloadFragment.newInstance();
-            case 5 -> SettingDecodeFragment.newInstance();
             case 6 -> ModuleFragment.newInstance();
             default -> null;
         };
@@ -154,6 +152,16 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     }
 
     private void initConfig() {
+        if (VodConfig.isReady()) {
+            // 订阅已在内存里（例如换风格触发的重建）：不再读盘重解析，也不发刷新事件。
+            // 这里 Activity.onCreate 还没走到 Fragment 的 onCreateView / EventBus.register，
+            // 此时 post 的 RefreshEvent.home() 会被丢掉，首页分类会停在空列表。
+            // 改为置一次性标记，由 VodFragment 建好视图后自己请求一次（命中 SiteCache 时秒回）。
+            VodFragment.pendingHome = true;
+            onConfigReady();
+            setNavigation();
+            return;
+        }
         VodConfig.get().init().load(getCallback());
     }
 

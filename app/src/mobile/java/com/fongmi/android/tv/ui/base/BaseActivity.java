@@ -26,6 +26,9 @@ import org.greenrobot.eventbus.ThreadMode;
 
 public abstract class BaseActivity extends AppCompatActivity {
 
+    /** 本活动创建时套用的风格序号，用来在换风格后原地重建，避免用户手动杀进程。 */
+    private int appliedStyle = -1;
+
     protected abstract ViewBinding getBinding();
 
     @Override
@@ -35,6 +38,7 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        appliedStyle = Setting.getThemeStyle();
         applyThemeStyle();
         enableEdgeToEdge();
         super.onCreate(savedInstanceState);
@@ -43,6 +47,27 @@ public abstract class BaseActivity extends AppCompatActivity {
         initView(savedInstanceState);
         setBackCallback();
         initEvent();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyThemeIfChanged();
+    }
+
+    /** 风格被改过就重建当前页，整套调色板与图标随之刷新；不需要杀掉 App。 */
+    private void applyThemeIfChanged() {
+        if (skipThemeRecreate()) return;
+        int style = Setting.getThemeStyle();
+        if (style == appliedStyle) return;
+        appliedStyle = style;
+        recreate();
+        overridePendingTransition(0, 0);
+    }
+
+    /** 播放页正在放视频，重建会打断播放，留到下次进入时再套用新风格。 */
+    protected boolean skipThemeRecreate() {
+        return false;
     }
 
     protected FragmentActivity getActivity() {

@@ -13,7 +13,6 @@ import android.util.SparseBooleanArray;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.TextView;
@@ -54,7 +53,6 @@ import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.BrowserWebView;
 import com.fongmi.android.tv.ui.danmaku.DanmakuPlayerViewController;
 import com.fongmi.android.tv.ui.dialog.CloudflareDialog;
-import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.utils.Util;
@@ -101,6 +99,12 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
 
     protected MediaController controller() {
         return mController;
+    }
+
+    /** 播放中不因换风格重建（会打断解码与进度），新风格在下次进入播放页时生效。 */
+    @Override
+    protected boolean skipThemeRecreate() {
+        return true;
     }
 
     public void openPush(String target) {

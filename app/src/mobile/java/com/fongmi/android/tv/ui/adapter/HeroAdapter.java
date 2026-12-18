@@ -22,6 +22,9 @@ import java.util.List;
  *
  * <p>大图优先用 TMDB 横版剧照（{@link ArtSource#backdropUrl}），拿不到才退回站源竖版海报；
  * 刮削落库后由页面调用 {@link #notifyArtChanged()} 就地补图。</p>
+ *
+ * <p>多条影片时无限循环：页数用 {@link Integer#MAX_VALUE} 撑开，位置对条目数取模，
+ * 起始页落在中段，因此滑到第 4 个或第 1 个都不会撞墙。只有一条时退回单页。</p>
  */
 public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.ViewHolder> {
 
@@ -48,9 +51,29 @@ public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.ViewHolder> {
         return mItems.size();
     }
 
+    private boolean isLoop() {
+        return mItems.size() > 1;
+    }
+
+    /** 页位置换算成条目下标（无限循环时取模）。 */
+    public int index(int position) {
+        if (mItems.isEmpty()) return 0;
+        return isLoop() ? Math.floorMod(position, mItems.size()) : Math.min(position, mItems.size() - 1);
+    }
+
+    /** 无限循环时的起始页：落在中段且对齐第 0 条，左右都能一直滑。 */
+    public int getStartPosition() {
+        if (!isLoop()) return 0;
+        int middle = Integer.MAX_VALUE / 2;
+        return middle - Math.floorMod(middle, mItems.size());
+    }
+
     /** 横版剧照 / 卡片图补到位后刷新，图片按 hover 顺序重新加载。 */
     public void notifyArtChanged() {
-        if (!mItems.isEmpty()) notifyItemRangeChanged(0, mItems.size(), Boolean.TRUE);
+        if (mItems.isEmpty()) return;
+        // 无限循环时每个条目对应多个页位置，只能整体刷新
+        if (isLoop()) notifyDataSetChanged();
+        else notifyItemRangeChanged(0, mItems.size(), Boolean.TRUE);
     }
 
     private String getImage(Vod item) {
@@ -75,7 +98,8 @@ public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.ViewHolder> {
 
     @Override
     public int getItemCount() {
-        return mItems.size();
+        if (mItems.isEmpty()) return 0;
+        return isLoop() ? Integer.MAX_VALUE : mItems.size();
     }
 
     @NonNull
@@ -86,7 +110,7 @@ public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.ViewHolder> {
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Vod item = mItems.get(position);
+        Vod item = mItems.get(index(position));
         ImgUtil.load(item.getName(), getImage(item), holder.binding.heroPic, true);
         bindName(holder.binding.heroName, item.getName());
         holder.binding.heroMeta.setText(getMeta(item));

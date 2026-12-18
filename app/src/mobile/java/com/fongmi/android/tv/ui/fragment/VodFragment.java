@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.fragment;
 
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
@@ -70,6 +71,13 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
 
     /** Hero 横滑最多展示多少条：首页前 5 条够翻，再多会喧宾夺主。 */
     private static final int HERO_MAX = 5;
+    private static final String STATE_CATEGORY = "category_position";
+
+    /**
+     * 「订阅已在内存、但不会再有 RefreshEvent.home()」时的一次性首屏标记。
+     * 由 {@code HomeActivity.initConfig()} 在跳过读盘的分支里置位，Fragment 建好视图后消费。
+     */
+    public static boolean pendingHome;
 
     private FragmentVodBinding mBinding;
     private SiteViewModel mViewModel;
@@ -79,9 +87,23 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     private final Map<Integer, Result> mHeroResults = new HashMap<>();
     private Result mResult;
     private final ArtSource.Listener mArtListener = this::onArtChanged;
+    /** 重建（如换主题风格）前所在的分类，数据到位后回到原位。 */
+    private int restorePosition = -1;
 
     public static VodFragment newInstance() {
         return new VodFragment();
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) restorePosition = savedInstanceState.getInt(STATE_CATEGORY, -1);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (mBinding != null) outState.putInt(STATE_CATEGORY, mBinding.pager.getCurrentItem());
     }
 
     private FolderFragment getFragment() {
@@ -113,6 +135,13 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         showProgress();
         setTitle();
         setLogo();
+        // 订阅已在内存里（换风格重建）：HomeActivity 跳过读盘也就不会再有 ConfigEvent → RefreshEvent.home()，
+        // 由这里一次性补上首屏请求。用标记而不是 isReady()，避免冷启动时「load 已完成 + ConfigEvent 随后到达」
+        // 两条路径同时触发，重复 addAll 出两个「推荐」、并让分类页被重建后丢掉数据。
+        if (pendingHome) {
+            pendingHome = false;
+            homeContent();
+        }
     }
 
     @Override
@@ -148,23 +177,45 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     }
 
     private void setAdapter(Result result) {
-        mAdapter.addAll(mResult = result);
+        mResult = result;
+        mAdapter.addAll(result);
         mHeroResults.put(0, result);
-        mBinding.pager.getAdapter().notifyDataSetChanged();
+        // 分类页要等数据到位再建：先建页会让「推荐」页读到空的 mResult 且之后不再刷新，
+        // 表现就是换风格回来后分类条正常、网格却是空的。页数没变时只通知刷新，避免重复请求。
+        if (mBinding.pager.getAdapter() == null || mBinding.pager.getAdapter().getCount() != mAdapter.getItemCount()) {
+            mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
+        } else {
+            mBinding.pager.getAdapter().notifyDataSetChanged();
+        }
+        restoreCategory();
+        // 「推荐」页可能在建页时还没拿到父级结果（先建页后到数据），这里用最新结果重铺一次
+        if (mBinding.pager.getAdapter() != null && mBinding.pager.getAdapter().getCount() > 0) getFragment().refreshHome();
         if (mBinding.pager.getCurrentItem() == 0) setHeroOrHide(result);
-        setFabVisible(0);
+        setFabVisible(mBinding.pager.getCurrentItem());
         hideProgress();
         showContent();
     }
 
-    /** Hero 横滑容器：1 页 1 部影片，指示点跟随翻页。 */
+    /** 重建后回到原来的分类；数据里的分类数量可能变化，越界时退回第 0 个。 */
+    private void restoreCategory() {
+        if (restorePosition <= 0) return;
+        int position = Math.min(restorePosition, mBinding.pager.getAdapter().getCount() - 1);
+        restorePosition = -1;
+        if (position <= 0) return;
+        mBinding.pager.setCurrentItem(position, false);
+        mAdapter.setSelected(position);
+        setFabVisible(position);
+        setHeroFor(position);
+    }
+
+    /** Hero 横滑容器：1 页 1 部影片，指示点跟随翻页；多条影片时无限循环。 */
     private void setHeroPager() {
         mHeroAdapter = new HeroAdapter(item -> VideoActivity.start(requireActivity(), getHome().getKey(), item, null));
         mBinding.heroPager.setAdapter(mHeroAdapter);
         mBinding.heroPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
             public void onPageSelected(int position) {
-                setHeroDots(position);
+                setHeroDots(mHeroAdapter.index(position));
             }
         });
     }
@@ -180,7 +231,8 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         if (items.isEmpty()) return false;
         mHeroAdapter.setItems(items);
         mBinding.hero.setVisibility(View.VISIBLE);
-        mBinding.heroPager.setCurrentItem(0, false);
+        // 无限循环：落到中段对齐第 1 部，左右都能继续滑，不会在首尾撞墙
+        mBinding.heroPager.setCurrentItem(mHeroAdapter.getStartPosition(), false);
         setHeroDots(0);
         // Hero 大图优先用横版剧照：先把这几部的横版补齐，落库后由 mArtListener 就地刷新。
         List<String> titles = new ArrayList<>();
@@ -357,8 +409,9 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         setFabVisible(0);
         mAdapter.clear();
         mHeroResults.clear();
+        // 先清空分类页，等 setAdapter 拿到数据后再按新分类建页（见 setAdapter 里的说明）
+        mBinding.pager.setAdapter(null);
         mViewModel.homeContent();
-        mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
     }
 
     public Result getResult() {

@@ -12,6 +12,7 @@ import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.event.ConfigEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
+import com.fongmi.android.tv.model.SiteCache;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.github.catvod.bean.Doh;
 import com.github.catvod.bean.Header;
@@ -68,7 +69,13 @@ public class VodConfig extends BaseConfig {
     public static void load(Config config, Callback callback) {
         // 显式设置/切换地址：清除该地址的旧缓存，保证一定重新拉取最新内容。
         ConfigCache.invalidate(config.getUrl());
+        SiteCache.clear();
         get().clear().config(config).load(callback);
+    }
+
+    /** 进程内订阅是否已经解析完成（换风格重建时据此跳过重复的读盘与解析）。 */
+    public static boolean isReady() {
+        return get().isLoaded();
     }
 
     public VodConfig init() {
