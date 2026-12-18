@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 艺术装饰：左上弧形笔触 + 右下两点笔印，圆头描边 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M3,15 A12,12 0 0 1 15,3"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+    <path
+        android:pathData="M33,45 A12,12 0 0 0 45,33"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.6" />
+    <path
+        android:pathData="M44,7 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeWidth="1.4" />
+</vector>

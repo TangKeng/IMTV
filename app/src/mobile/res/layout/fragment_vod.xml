@@ -35,7 +35,8 @@
                     android:layout_height="match_parent"
                     android:layout_margin="3dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_nav_homepage" />
+                    android:src="?attr/theme_icon_vod"
+                    android:tint="?attr/palette_surface" />
 
             </FrameLayout>
 

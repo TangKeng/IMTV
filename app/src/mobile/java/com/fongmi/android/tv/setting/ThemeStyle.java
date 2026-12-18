@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.setting;
 
 import android.content.Context;
+import android.util.TypedValue;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.StringRes;
@@ -47,6 +48,16 @@ public enum ThemeStyle {
     public static ThemeStyle of(int index) {
         ThemeStyle[] values = values();
         return values[Math.min(Math.max(index, 0), values.length - 1)];
+    }
+
+    /**
+     * 取当前主题里某个 drawable 属性指向的资源 id（如 R.attr.theme_icon_vod）。
+     * 用于菜单图标这类无法在 XML 里写 ?attr/ 的位置。
+     */
+    public static int drawable(Context context, int attr) {
+        TypedValue value = new TypedValue();
+        if (context.getTheme().resolveAttribute(attr, value, true)) return value.resourceId;
+        return 0;
     }
 
     public String getName(Context context) {

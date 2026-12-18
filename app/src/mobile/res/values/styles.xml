@@ -6,7 +6,7 @@
       具体颜色由下面的风格样式提供（Theme.Base 内是默认的「纸感」风格）。
     -->
     <style name="Theme.Base" parent="Theme.Material3.Light.NoActionBar">
-        <item name="android:windowBackground">?attr/palette_background</item>
+        <item name="android:windowBackground">@drawable/bg_window_paper</item>
         <item name="android:colorBackground">?attr/palette_background</item>
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
@@ -53,6 +53,36 @@
         <item name="colorOnError">?attr/palette_surface</item>
         <item name="colorErrorContainer">?attr/palette_surface_2</item>
         <item name="colorOnErrorContainer">?attr/palette_accent_dark</item>
+
+        <!-- 图标语言与 Hero 底图（纸感：木刻刀触、纸纹水墨） -->
+        <item name="theme_icon_vod">@drawable/ic_theme_vod_paper</item>
+        <item name="theme_icon_setting">@drawable/ic_theme_setting_paper</item>
+        <item name="theme_icon_search">@drawable/ic_theme_search_paper</item>
+        <item name="theme_icon_play">@drawable/ic_theme_play_paper</item>
+        <item name="theme_icon_download">@drawable/ic_theme_download_paper</item>
+        <item name="theme_icon_keep">@drawable/ic_theme_keep_paper</item>
+        <item name="theme_hero_backdrop">@drawable/hero_backdrop_paper</item>
+        <item name="theme_icon_deco">@drawable/ic_deco_paper</item>
+        <item name="theme_icon_check">@drawable/ic_theme_check_paper</item>
+        <item name="theme_icon_globe">@drawable/ic_theme_globe_paper</item>
+        <item name="theme_icon_cloud">@drawable/ic_theme_cloud_paper</item>
+        <item name="theme_icon_layers">@drawable/ic_theme_layers_paper</item>
+        <item name="theme_icon_shield">@drawable/ic_theme_shield_paper</item>
+        <item name="theme_icon_eye">@drawable/ic_theme_eye_paper</item>
+        <item name="theme_icon_palette">@drawable/ic_theme_palette_paper</item>
+        <item name="theme_icon_more">@drawable/ic_theme_more_paper</item>
+        <item name="theme_icon_lock">@drawable/ic_theme_lock_paper</item>
+        <item name="theme_icon_rotate">@drawable/ic_theme_rotate_paper</item>
+        <item name="theme_icon_back">@drawable/ic_theme_back_paper</item>
+        <item name="theme_icon_cast">@drawable/ic_theme_cast_paper</item>
+        <item name="theme_icon_info">@drawable/ic_theme_info_paper</item>
+        <item name="theme_icon_trash">@drawable/ic_theme_trash_paper</item>
+        <item name="theme_icon_folder">@drawable/ic_theme_folder_paper</item>
+        <item name="theme_icon_prev">@drawable/ic_theme_prev_paper</item>
+        <item name="theme_icon_next">@drawable/ic_theme_next_paper</item>
+        <item name="theme_icon_chat">@drawable/ic_theme_chat_paper</item>
+        <item name="theme_icon_clock">@drawable/ic_theme_clock_paper</item>
+        <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_paper</item>
     </style>
 
     <!-- 深色版骨架：赛博 / 数码 / 金属三种深底风格共用，颜色同样全部来自 palette_* -->
@@ -90,6 +120,7 @@
 
     <!-- 赛博：近黑底 + 霓虹洋红 -->
     <style name="Theme.Palette.Cyber" parent="Theme.Base.Dark">
+        <item name="android:windowBackground">@drawable/bg_window_cyber</item>
         <item name="palette_background">#07060D</item>
         <item name="palette_surface">#12101C</item>
         <item name="palette_surface_2">#1C1930</item>
@@ -104,10 +135,41 @@
         <item name="palette_bar_idle">#3A3560</item>
         <item name="palette_chip_normal">#1C1930</item>
         <item name="palette_dot_off">#59FFFFFF</item>
+
+        <!-- 赛博：锐利切角描边 + 故障角标 -->
+        <item name="theme_icon_vod">@drawable/ic_theme_vod_cyber</item>
+        <item name="theme_icon_setting">@drawable/ic_theme_setting_cyber</item>
+        <item name="theme_icon_search">@drawable/ic_theme_search_cyber</item>
+        <item name="theme_icon_play">@drawable/ic_theme_play_cyber</item>
+        <item name="theme_icon_download">@drawable/ic_theme_download_cyber</item>
+        <item name="theme_icon_keep">@drawable/ic_theme_keep_cyber</item>
+        <item name="theme_hero_backdrop">@drawable/hero_backdrop_cyber</item>
+        <item name="theme_icon_deco">@drawable/ic_deco_cyber</item>
+        <item name="theme_icon_check">@drawable/ic_theme_check_cyber</item>
+        <item name="theme_icon_globe">@drawable/ic_theme_globe_cyber</item>
+        <item name="theme_icon_cloud">@drawable/ic_theme_cloud_cyber</item>
+        <item name="theme_icon_layers">@drawable/ic_theme_layers_cyber</item>
+        <item name="theme_icon_shield">@drawable/ic_theme_shield_cyber</item>
+        <item name="theme_icon_eye">@drawable/ic_theme_eye_cyber</item>
+        <item name="theme_icon_palette">@drawable/ic_theme_palette_cyber</item>
+        <item name="theme_icon_more">@drawable/ic_theme_more_cyber</item>
+        <item name="theme_icon_lock">@drawable/ic_theme_lock_cyber</item>
+        <item name="theme_icon_rotate">@drawable/ic_theme_rotate_cyber</item>
+        <item name="theme_icon_back">@drawable/ic_theme_back_cyber</item>
+        <item name="theme_icon_cast">@drawable/ic_theme_cast_cyber</item>
+        <item name="theme_icon_info">@drawable/ic_theme_info_cyber</item>
+        <item name="theme_icon_trash">@drawable/ic_theme_trash_cyber</item>
+        <item name="theme_icon_folder">@drawable/ic_theme_folder_cyber</item>
+        <item name="theme_icon_prev">@drawable/ic_theme_prev_cyber</item>
+        <item name="theme_icon_next">@drawable/ic_theme_next_cyber</item>
+        <item name="theme_icon_chat">@drawable/ic_theme_chat_cyber</item>
+        <item name="theme_icon_clock">@drawable/ic_theme_clock_cyber</item>
+        <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_cyber</item>
     </style>
 
     <!-- 数码：冷调深蓝灰 + 电光蓝 -->
     <style name="Theme.Palette.Digital" parent="Theme.Base.Dark">
+        <item name="android:windowBackground">@drawable/bg_window_digital</item>
         <item name="palette_background">#080E14</item>
         <item name="palette_surface">#101A22</item>
         <item name="palette_surface_2">#17262F</item>
@@ -122,10 +184,41 @@
         <item name="palette_bar_idle">#2C4250</item>
         <item name="palette_chip_normal">#17262F</item>
         <item name="palette_dot_off">#59FFFFFF</item>
+
+        <!-- 数码：细等宽 HUD 描边 + 十字刻度 -->
+        <item name="theme_icon_vod">@drawable/ic_theme_vod_digital</item>
+        <item name="theme_icon_setting">@drawable/ic_theme_setting_digital</item>
+        <item name="theme_icon_search">@drawable/ic_theme_search_digital</item>
+        <item name="theme_icon_play">@drawable/ic_theme_play_digital</item>
+        <item name="theme_icon_download">@drawable/ic_theme_download_digital</item>
+        <item name="theme_icon_keep">@drawable/ic_theme_keep_digital</item>
+        <item name="theme_hero_backdrop">@drawable/hero_backdrop_digital</item>
+        <item name="theme_icon_deco">@drawable/ic_deco_digital</item>
+        <item name="theme_icon_check">@drawable/ic_theme_check_digital</item>
+        <item name="theme_icon_globe">@drawable/ic_theme_globe_digital</item>
+        <item name="theme_icon_cloud">@drawable/ic_theme_cloud_digital</item>
+        <item name="theme_icon_layers">@drawable/ic_theme_layers_digital</item>
+        <item name="theme_icon_shield">@drawable/ic_theme_shield_digital</item>
+        <item name="theme_icon_eye">@drawable/ic_theme_eye_digital</item>
+        <item name="theme_icon_palette">@drawable/ic_theme_palette_digital</item>
+        <item name="theme_icon_more">@drawable/ic_theme_more_digital</item>
+        <item name="theme_icon_lock">@drawable/ic_theme_lock_digital</item>
+        <item name="theme_icon_rotate">@drawable/ic_theme_rotate_digital</item>
+        <item name="theme_icon_back">@drawable/ic_theme_back_digital</item>
+        <item name="theme_icon_cast">@drawable/ic_theme_cast_digital</item>
+        <item name="theme_icon_info">@drawable/ic_theme_info_digital</item>
+        <item name="theme_icon_trash">@drawable/ic_theme_trash_digital</item>
+        <item name="theme_icon_folder">@drawable/ic_theme_folder_digital</item>
+        <item name="theme_icon_prev">@drawable/ic_theme_prev_digital</item>
+        <item name="theme_icon_next">@drawable/ic_theme_next_digital</item>
+        <item name="theme_icon_chat">@drawable/ic_theme_chat_digital</item>
+        <item name="theme_icon_clock">@drawable/ic_theme_clock_digital</item>
+        <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_digital</item>
     </style>
 
     <!-- 金属：石墨黑 + 钢银 -->
     <style name="Theme.Palette.Metal" parent="Theme.Base.Dark">
+        <item name="android:windowBackground">@drawable/bg_window_metal</item>
         <item name="palette_background">#0C0D0E</item>
         <item name="palette_surface">#16181A</item>
         <item name="palette_surface_2">#212427</item>
@@ -140,10 +233,41 @@
         <item name="palette_bar_idle">#3D4348</item>
         <item name="palette_chip_normal">#212427</item>
         <item name="palette_dot_off">#59FFFFFF</item>
+
+        <!-- 金属：粗实描边 + 四角铆钉块 -->
+        <item name="theme_icon_vod">@drawable/ic_theme_vod_metal</item>
+        <item name="theme_icon_setting">@drawable/ic_theme_setting_metal</item>
+        <item name="theme_icon_search">@drawable/ic_theme_search_metal</item>
+        <item name="theme_icon_play">@drawable/ic_theme_play_metal</item>
+        <item name="theme_icon_download">@drawable/ic_theme_download_metal</item>
+        <item name="theme_icon_keep">@drawable/ic_theme_keep_metal</item>
+        <item name="theme_hero_backdrop">@drawable/hero_backdrop_metal</item>
+        <item name="theme_icon_deco">@drawable/ic_deco_metal</item>
+        <item name="theme_icon_check">@drawable/ic_theme_check_metal</item>
+        <item name="theme_icon_globe">@drawable/ic_theme_globe_metal</item>
+        <item name="theme_icon_cloud">@drawable/ic_theme_cloud_metal</item>
+        <item name="theme_icon_layers">@drawable/ic_theme_layers_metal</item>
+        <item name="theme_icon_shield">@drawable/ic_theme_shield_metal</item>
+        <item name="theme_icon_eye">@drawable/ic_theme_eye_metal</item>
+        <item name="theme_icon_palette">@drawable/ic_theme_palette_metal</item>
+        <item name="theme_icon_more">@drawable/ic_theme_more_metal</item>
+        <item name="theme_icon_lock">@drawable/ic_theme_lock_metal</item>
+        <item name="theme_icon_rotate">@drawable/ic_theme_rotate_metal</item>
+        <item name="theme_icon_back">@drawable/ic_theme_back_metal</item>
+        <item name="theme_icon_cast">@drawable/ic_theme_cast_metal</item>
+        <item name="theme_icon_info">@drawable/ic_theme_info_metal</item>
+        <item name="theme_icon_trash">@drawable/ic_theme_trash_metal</item>
+        <item name="theme_icon_folder">@drawable/ic_theme_folder_metal</item>
+        <item name="theme_icon_prev">@drawable/ic_theme_prev_metal</item>
+        <item name="theme_icon_next">@drawable/ic_theme_next_metal</item>
+        <item name="theme_icon_chat">@drawable/ic_theme_chat_metal</item>
+        <item name="theme_icon_clock">@drawable/ic_theme_clock_metal</item>
+        <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_metal</item>
     </style>
 
     <!-- 艺术：柔雾紫画布 + 紫罗兰 -->
     <style name="Theme.Palette.Art" parent="Theme.Base">
+        <item name="android:windowBackground">@drawable/bg_window_art</item>
         <item name="palette_background">#F2EDF7</item>
         <item name="palette_surface">#FAF7FE</item>
         <item name="palette_surface_2">#E6DDF0</item>
@@ -158,10 +282,41 @@
         <item name="palette_bar_idle">#CFC6DD</item>
         <item name="palette_chip_normal">#E6DDF0</item>
         <item name="palette_dot_off">#59FFFFFF</item>
+
+        <!-- 艺术：粗圆笔触、无附加装饰 -->
+        <item name="theme_icon_vod">@drawable/ic_theme_vod_art</item>
+        <item name="theme_icon_setting">@drawable/ic_theme_setting_art</item>
+        <item name="theme_icon_search">@drawable/ic_theme_search_art</item>
+        <item name="theme_icon_play">@drawable/ic_theme_play_art</item>
+        <item name="theme_icon_download">@drawable/ic_theme_download_art</item>
+        <item name="theme_icon_keep">@drawable/ic_theme_keep_art</item>
+        <item name="theme_hero_backdrop">@drawable/hero_backdrop_art</item>
+        <item name="theme_icon_deco">@drawable/ic_deco_art</item>
+        <item name="theme_icon_check">@drawable/ic_theme_check_art</item>
+        <item name="theme_icon_globe">@drawable/ic_theme_globe_art</item>
+        <item name="theme_icon_cloud">@drawable/ic_theme_cloud_art</item>
+        <item name="theme_icon_layers">@drawable/ic_theme_layers_art</item>
+        <item name="theme_icon_shield">@drawable/ic_theme_shield_art</item>
+        <item name="theme_icon_eye">@drawable/ic_theme_eye_art</item>
+        <item name="theme_icon_palette">@drawable/ic_theme_palette_art</item>
+        <item name="theme_icon_more">@drawable/ic_theme_more_art</item>
+        <item name="theme_icon_lock">@drawable/ic_theme_lock_art</item>
+        <item name="theme_icon_rotate">@drawable/ic_theme_rotate_art</item>
+        <item name="theme_icon_back">@drawable/ic_theme_back_art</item>
+        <item name="theme_icon_cast">@drawable/ic_theme_cast_art</item>
+        <item name="theme_icon_info">@drawable/ic_theme_info_art</item>
+        <item name="theme_icon_trash">@drawable/ic_theme_trash_art</item>
+        <item name="theme_icon_folder">@drawable/ic_theme_folder_art</item>
+        <item name="theme_icon_prev">@drawable/ic_theme_prev_art</item>
+        <item name="theme_icon_next">@drawable/ic_theme_next_art</item>
+        <item name="theme_icon_chat">@drawable/ic_theme_chat_art</item>
+        <item name="theme_icon_clock">@drawable/ic_theme_clock_art</item>
+        <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_art</item>
     </style>
 
     <!-- 休闲：奶油薄荷 + 草绿 -->
     <style name="Theme.Palette.Casual" parent="Theme.Base">
+        <item name="android:windowBackground">@drawable/bg_window_casual</item>
         <item name="palette_background">#EFF5F0</item>
         <item name="palette_surface">#F9FCF9</item>
         <item name="palette_surface_2">#E0EDE3</item>
@@ -176,6 +331,36 @@
         <item name="palette_bar_idle">#C4D5C9</item>
         <item name="palette_chip_normal">#E0EDE3</item>
         <item name="palette_dot_off">#59FFFFFF</item>
+
+        <!-- 休闲：软糖胖线条、大圆角 -->
+        <item name="theme_icon_vod">@drawable/ic_theme_vod_casual</item>
+        <item name="theme_icon_setting">@drawable/ic_theme_setting_casual</item>
+        <item name="theme_icon_search">@drawable/ic_theme_search_casual</item>
+        <item name="theme_icon_play">@drawable/ic_theme_play_casual</item>
+        <item name="theme_icon_download">@drawable/ic_theme_download_casual</item>
+        <item name="theme_icon_keep">@drawable/ic_theme_keep_casual</item>
+        <item name="theme_hero_backdrop">@drawable/hero_backdrop_casual</item>
+        <item name="theme_icon_deco">@drawable/ic_deco_casual</item>
+        <item name="theme_icon_check">@drawable/ic_theme_check_casual</item>
+        <item name="theme_icon_globe">@drawable/ic_theme_globe_casual</item>
+        <item name="theme_icon_cloud">@drawable/ic_theme_cloud_casual</item>
+        <item name="theme_icon_layers">@drawable/ic_theme_layers_casual</item>
+        <item name="theme_icon_shield">@drawable/ic_theme_shield_casual</item>
+        <item name="theme_icon_eye">@drawable/ic_theme_eye_casual</item>
+        <item name="theme_icon_palette">@drawable/ic_theme_palette_casual</item>
+        <item name="theme_icon_more">@drawable/ic_theme_more_casual</item>
+        <item name="theme_icon_lock">@drawable/ic_theme_lock_casual</item>
+        <item name="theme_icon_rotate">@drawable/ic_theme_rotate_casual</item>
+        <item name="theme_icon_back">@drawable/ic_theme_back_casual</item>
+        <item name="theme_icon_cast">@drawable/ic_theme_cast_casual</item>
+        <item name="theme_icon_info">@drawable/ic_theme_info_casual</item>
+        <item name="theme_icon_trash">@drawable/ic_theme_trash_casual</item>
+        <item name="theme_icon_folder">@drawable/ic_theme_folder_casual</item>
+        <item name="theme_icon_prev">@drawable/ic_theme_prev_casual</item>
+        <item name="theme_icon_next">@drawable/ic_theme_next_casual</item>
+        <item name="theme_icon_chat">@drawable/ic_theme_chat_casual</item>
+        <item name="theme_icon_clock">@drawable/ic_theme_clock_casual</item>
+        <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_casual</item>
     </style>
 
     <style name="Theme.Splash" parent="Theme.SplashScreen">
@@ -223,3 +408,4 @@
     </style>
 
 </resources>
+

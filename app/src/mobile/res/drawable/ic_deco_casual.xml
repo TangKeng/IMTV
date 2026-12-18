@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 休闲装饰：上下两段圆角弧线（断口圆环）+ 一枚软圆点 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M9,4 L39,4"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M9,44 L39,44"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+    <path
+        android:pathData="M43,22 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeWidth="1.6" />
+</vector>

@@ -19,4 +19,40 @@
     <attr name="palette_bar_idle" format="color" />
     <attr name="palette_chip_normal" format="color" />
     <attr name="palette_dot_off" format="color" />
+
+    <!--
+      主题风格图标与底图（仅 mobile）：
+      与调色板同理，每种风格在 styles.xml 里换具体资源即可；图标是单色剪影，
+      实际颜色由 ?attr/colorPrimary / palette_* 与 itemIconTint 决定。
+    -->
+    <attr name="theme_icon_vod" format="reference" />
+    <attr name="theme_icon_setting" format="reference" />
+    <attr name="theme_icon_search" format="reference" />
+    <attr name="theme_icon_play" format="reference" />
+    <attr name="theme_icon_download" format="reference" />
+    <attr name="theme_icon_keep" format="reference" />
+
+    <!-- 首页 Hero 底图：图片加载前 / 无图上时铺在底层的风格氛围图 -->
+    <attr name="theme_hero_backdrop" format="reference" />
+    <attr name="theme_icon_deco" format="reference" />
+    <attr name="theme_icon_check" format="reference" />
+    <attr name="theme_icon_globe" format="reference" />
+    <attr name="theme_icon_cloud" format="reference" />
+    <attr name="theme_icon_layers" format="reference" />
+    <attr name="theme_icon_shield" format="reference" />
+    <attr name="theme_icon_eye" format="reference" />
+    <attr name="theme_icon_palette" format="reference" />
+    <attr name="theme_icon_more" format="reference" />
+    <attr name="theme_icon_lock" format="reference" />
+    <attr name="theme_icon_rotate" format="reference" />
+    <attr name="theme_icon_back" format="reference" />
+    <attr name="theme_icon_cast" format="reference" />
+    <attr name="theme_icon_info" format="reference" />
+    <attr name="theme_icon_trash" format="reference" />
+    <attr name="theme_icon_folder" format="reference" />
+    <attr name="theme_icon_prev" format="reference" />
+    <attr name="theme_icon_next" format="reference" />
+    <attr name="theme_icon_chat" format="reference" />
+    <attr name="theme_icon_clock" format="reference" />
+    <attr name="theme_icon_fullscreen" format="reference" />
 </resources>

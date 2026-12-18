@@ -12,7 +12,7 @@
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="center"
-        android:src="@drawable/ic_control_lock_off" />
+        android:src="?attr/theme_icon_lock" />
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/rotate"
@@ -20,6 +20,6 @@
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="center"
-        android:src="@drawable/ic_control_rotate" />
+        android:src="?attr/theme_icon_rotate" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- casual 风格整屏底纹：主题底色兜底 + 该风格的 app 背景图（自适应铺满） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#EFF5F0" />
+        </shape>
+    </item>
+    <item>
+        <bitmap android:gravity="fill" android:src="@drawable/app_bg_casual" />
+    </item>
+</layer-list>

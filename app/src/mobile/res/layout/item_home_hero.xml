@@ -14,6 +14,15 @@
     android:clickable="true"
     android:focusable="true">
 
+    <!-- 风格氛围底图：图片加载前 / 加载失败时可见，避免大片深色空洞 -->
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/heroBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="?attr/theme_hero_backdrop" />
+
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/heroPic"
         android:layout_width="match_parent"
@@ -92,7 +101,7 @@
         android:textSize="12sp"
         app:backgroundTint="?attr/palette_accent"
         app:cornerRadius="2dp"
-        app:icon="@drawable/ic_control_play_small"
+        app:icon="?attr/theme_icon_play"
         app:iconGravity="textStart"
         app:iconTint="@color/white" />
 

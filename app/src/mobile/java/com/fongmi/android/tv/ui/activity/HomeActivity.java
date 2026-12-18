@@ -28,6 +28,7 @@ import com.fongmi.android.tv.player.extractor.Source;
 import com.fongmi.android.tv.playback.ExternalPlayback;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.setting.ThemeStyle;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.FragmentStateManager;
 import com.fongmi.android.tv.ui.fragment.ModuleFragment;
@@ -175,6 +176,17 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     private void setNavigation() {
         mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
         mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
+        setNavigationIcons();
+    }
+
+    /** 底部导航图标跟随主题风格：菜单 XML 只能写死 drawable，这里按 ?attr/theme_icon_* 覆盖。 */
+    private void setNavigationIcons() {
+        MenuItem vod = mBinding.navigation.getMenu().findItem(R.id.vod);
+        MenuItem setting = mBinding.navigation.getMenu().findItem(R.id.setting);
+        int vodIcon = ThemeStyle.drawable(this, R.attr.theme_icon_vod);
+        int settingIcon = ThemeStyle.drawable(this, R.attr.theme_icon_setting);
+        if (vodIcon != 0) vod.setIcon(vodIcon);
+        if (settingIcon != 0) setting.setIcon(settingIcon);
     }
 
     public void change(int position) {

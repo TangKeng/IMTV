@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 赛博装饰：右上/左下双角括号 + 左侧两段刻度，灯管式短描边 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M36,2 L46,2 L46,12"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.6" />
+    <path
+        android:pathData="M12,46 L2,46 L2,36"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.6" />
+    <path
+        android:pathData="M2,18 L7,18"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.2" />
+    <path
+        android:pathData="M2,23 L5,23"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.2" />
+    <path
+        android:pathData="M41,46 L41,41"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.2" />
+</vector>

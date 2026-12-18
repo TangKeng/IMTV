@@ -57,7 +57,7 @@
                     android:text="@string/vod_group_entry"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_action_site"
+                    android:drawableStart="?attr/theme_icon_layers"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -95,7 +95,7 @@
                     android:text="@string/setting_player"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_control_play_small"
+                    android:drawableStart="?attr/theme_icon_play"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -146,7 +146,7 @@
                     android:text="@string/setting_size"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_action_choose"
+                    android:drawableStart="?attr/theme_icon_check"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -176,7 +176,7 @@
                     android:text="@string/setting_language"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_setting_language"
+                    android:drawableStart="?attr/theme_icon_globe"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -206,7 +206,7 @@
                     android:text="@string/setting_theme_style"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_setting_theme"
+                    android:drawableStart="?attr/theme_icon_palette"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -236,7 +236,7 @@
                     android:text="@string/setting_doh"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_setting_doh"
+                    android:drawableStart="?attr/theme_icon_shield"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -277,7 +277,7 @@
                     android:text="@string/setting_incognito"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
-                    android:drawableStart="@drawable/ic_setting_incognito"
+                    android:drawableStart="?attr/theme_icon_eye"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent" />
 
@@ -313,7 +313,7 @@
                     android:text="@string/setting_backup"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_setting_backup"
+                    android:drawableStart="?attr/theme_icon_cloud"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -349,7 +349,7 @@
                     android:text="@string/setting_cache"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_setting_cache"
+                    android:drawableStart="?attr/theme_icon_folder"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -381,7 +381,7 @@
                     android:text="@string/cache_manage"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_download_list"
+                    android:drawableStart="?attr/theme_icon_download"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 
@@ -420,7 +420,7 @@
                     android:text="@string/setting_version"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
-                    android:drawableStart="@drawable/ic_action_more"
+                    android:drawableStart="?attr/theme_icon_info"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent"/>
 

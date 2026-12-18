@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 纸感装饰：左上墨角 + 右下三条短刻 + 一枚朱砂小印，全部描边不填充 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M2,13 L2,2 L13,2"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.4" />
+    <path
+        android:pathData="M36,45 L46,45"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.4" />
+    <path
+        android:pathData="M40,41 L46,41"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.1" />
+    <path
+        android:pathData="M43,37 L46,37"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.1" />
+    <path
+        android:pathData="M45,4 L45,8"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+</vector>
