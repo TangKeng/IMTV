@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分组标题前的刻度标记，随风格切换形状，描边取 accent -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="12"
+    android:viewportHeight="12">
+    <path
+        android:pathData="M4,6 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="square"
+        android:strokeWidth="1.3" />
+    <path
+        android:pathData="M9,2 L9,10"
+        android:strokeColor="?attr/palette_accent"
+        android:strokeLineCap="butt"
+        android:strokeWidth="1.2" />
+</vector>

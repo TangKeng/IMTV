@@ -36,6 +36,8 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_content"
+                android:drawableStart="?attr/theme_icon_tick"
+                android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -108,6 +110,8 @@
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_general"
+                android:drawableStart="?attr/theme_icon_tick"
+                android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -258,6 +262,8 @@
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_data"
+                android:drawableStart="?attr/theme_icon_tick"
+                android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -401,6 +407,8 @@
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_about"
+                android:drawableStart="?attr/theme_icon_tick"
+                android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />

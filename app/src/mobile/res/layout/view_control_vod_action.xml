@@ -27,7 +27,7 @@
             app:layout_constraintHorizontal_chainStyle="packed"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_episode" />
+            app:srcCompat="?attr/theme_icon_layers" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/cache"
@@ -37,7 +37,7 @@
             app:layout_constraintEnd_toStartOf="@id/parse"
             app:layout_constraintStart_toEndOf="@id/episodes"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_action_cache" />
+            app:srcCompat="?attr/theme_icon_download" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/parse"
@@ -48,7 +48,7 @@
             app:layout_constraintEnd_toStartOf="@id/player"
             app:layout_constraintStart_toEndOf="@id/cache"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_action_web"
+            app:srcCompat="?attr/theme_icon_globe"
             tools:visibility="visible" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -59,7 +59,7 @@
             app:layout_constraintEnd_toStartOf="@id/decoder"
             app:layout_constraintStart_toEndOf="@id/parse"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_panel" />
+            app:srcCompat="?attr/theme_icon_setting" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/decoder"
@@ -69,7 +69,7 @@
             app:layout_constraintEnd_toStartOf="@id/reset"
             app:layout_constraintStart_toEndOf="@id/player"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_action_debug" />
+            app:srcCompat="?attr/theme_icon_cpu" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/reset"
@@ -79,7 +79,7 @@
             app:layout_constraintEnd_toStartOf="@id/replay"
             app:layout_constraintStart_toEndOf="@id/decoder"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_action_refresh" />
+            app:srcCompat="?attr/theme_icon_rotate" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/replay"
@@ -89,7 +89,7 @@
             app:layout_constraintEnd_toStartOf="@id/repeat"
             app:layout_constraintStart_toEndOf="@id/reset"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_replay" />
+            app:srcCompat="?attr/theme_icon_replay" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/repeat"
@@ -99,7 +99,7 @@
             app:layout_constraintEnd_toStartOf="@id/speed"
             app:layout_constraintStart_toEndOf="@id/replay"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_action_sync"
+            app:srcCompat="?attr/theme_icon_repeat"
             app:tint="@color/selector_control_icon" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -110,7 +110,7 @@
             app:layout_constraintEnd_toStartOf="@id/scale"
             app:layout_constraintStart_toEndOf="@id/repeat"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_speed" />
+            app:srcCompat="?attr/theme_icon_speed" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/scale"
@@ -120,7 +120,7 @@
             app:layout_constraintEnd_toStartOf="@id/text"
             app:layout_constraintStart_toEndOf="@id/speed"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_scale" />
+            app:srcCompat="?attr/theme_icon_fullscreen" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/text"
@@ -131,7 +131,7 @@
             app:layout_constraintEnd_toStartOf="@id/audio"
             app:layout_constraintStart_toEndOf="@id/scale"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_subtitle" />
+            app:srcCompat="?attr/theme_icon_subtitle" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/audio"
@@ -142,7 +142,7 @@
             app:layout_constraintEnd_toStartOf="@id/video"
             app:layout_constraintStart_toEndOf="@id/text"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_audio" />
+            app:srcCompat="?attr/theme_icon_audio" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/video"
@@ -153,7 +153,7 @@
             app:layout_constraintEnd_toStartOf="@id/danmaku"
             app:layout_constraintStart_toEndOf="@id/audio"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_video" />
+            app:srcCompat="?attr/theme_icon_pip" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/danmaku"
@@ -164,7 +164,7 @@
             app:layout_constraintEnd_toStartOf="@id/edition"
             app:layout_constraintStart_toEndOf="@id/video"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_control_danmaku_on"
+            app:srcCompat="?attr/theme_icon_chat"
             tools:visibility="visible" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -176,7 +176,7 @@
             app:layout_constraintEnd_toStartOf="@id/chapter"
             app:layout_constraintStart_toEndOf="@id/danmaku"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_action_content"
+            app:srcCompat="?attr/theme_icon_info"
             tools:visibility="visible" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -188,7 +188,7 @@
             app:layout_constraintEnd_toStartOf="@id/disc_menu"
             app:layout_constraintStart_toEndOf="@id/edition"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_site_grid"
+            app:srcCompat="?attr/theme_icon_folder"
             tools:visibility="visible" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -200,7 +200,7 @@
             app:layout_constraintEnd_toStartOf="@id/opening"
             app:layout_constraintStart_toEndOf="@id/chapter"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_action_more"
+            app:srcCompat="?attr/theme_icon_more"
             tools:visibility="visible" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -211,7 +211,7 @@
             app:layout_constraintEnd_toStartOf="@id/ending"
             app:layout_constraintStart_toEndOf="@id/disc_menu"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_widget_rewind" />
+            app:srcCompat="?attr/theme_icon_prev" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ending"
@@ -221,7 +221,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/opening"
             app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_widget_forward" />
+            app:srcCompat="?attr/theme_icon_next" />
 
         <!-- 指令按钮按产品要求隐藏：保留控件与 id 兼容 ViewBinding，运行时由 setHiddenByPolicy(true) 持久隐藏 -->
         <com.fongmi.android.tv.ui.custom.PlaybackButtonsView

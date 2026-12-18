@@ -35,6 +35,14 @@
     <!-- 首页 Hero 底图：图片加载前 / 无图上时铺在底层的风格氛围图 -->
     <attr name="theme_hero_backdrop" format="reference" />
     <attr name="theme_icon_deco" format="reference" />
+    <attr name="theme_icon_tick" format="reference" />
+    <attr name="theme_icon_cpu" format="reference" />
+    <attr name="theme_icon_replay" format="reference" />
+    <attr name="theme_icon_repeat" format="reference" />
+    <attr name="theme_icon_speed" format="reference" />
+    <attr name="theme_icon_subtitle" format="reference" />
+    <attr name="theme_icon_audio" format="reference" />
+    <attr name="theme_icon_pip" format="reference" />
     <attr name="theme_icon_check" format="reference" />
     <attr name="theme_icon_globe" format="reference" />
     <attr name="theme_icon_cloud" format="reference" />
