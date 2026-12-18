@@ -42,7 +42,8 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_action_scan" />
+            android:src="?attr/theme_icon_scale_crop"
+            app:tint="?attr/palette_accent" />
 
         <com.fongmi.android.tv.ui.custom.DialogActionView
             android:id="@+id/refresh"
@@ -50,7 +51,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="?attr/theme_icon_rotate" />
+            android:src="?attr/theme_icon_rotate"
+            app:tint="?attr/palette_accent" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

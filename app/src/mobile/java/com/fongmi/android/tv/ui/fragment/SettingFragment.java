@@ -27,6 +27,7 @@ import com.fongmi.android.tv.ui.activity.CacheManageActivity;
 import com.fongmi.android.tv.ui.activity.VodGroupActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.GuideOverlay;
+import com.fongmi.android.tv.ui.dialog.DecodeSettingDialog;
 import com.fongmi.android.tv.ui.dialog.DeviceConnectDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerSettingDialog;
 import com.fongmi.android.tv.ui.dialog.RestoreDialog;
@@ -197,10 +198,10 @@ public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Li
         PlayerSettingDialog.create().listener(this).show(this);
     }
 
-    /** 解码设置仍是独立页面，从对话框进入后由系统返回键回到设置主页。 */
+    /** 解码设置改成对话框弹出：与「播放设置」同层，改完直接完成，不再整页跳转。 */
     @Override
     public void onDecode() {
-        getRoot().change(5);
+        DecodeSettingDialog.show(this);
     }
 
     @Override
@@ -226,9 +227,9 @@ public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Li
         setIncognitoIcon();
     }
 
-    /** 无痕开关与图标联动：开=睁眼，关=划掉的眼睛，图形取自当前风格。 */
+    /** 无痕开关与图标联动：关=睁眼（一切看得见），开=划掉的眼睛（隐身），图形取自当前风格。 */
     private void setIncognitoIcon() {
-        int attr = Setting.isIncognito() ? R.attr.theme_icon_eye_on : R.attr.theme_icon_eye;
+        int attr = Setting.isIncognito() ? R.attr.theme_icon_eye : R.attr.theme_icon_eye_on;
         int icon = ThemeStyle.drawable(requireContext(), attr);
         if (icon != 0) mBinding.incognitoIcon.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
     }

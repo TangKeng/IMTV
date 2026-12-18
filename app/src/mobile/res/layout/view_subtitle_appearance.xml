@@ -58,7 +58,7 @@
         android:text="@string/subtitle_system_setting"
         android:textColor="?attr/colorPrimary"
         android:visibility="gone"
-        app:icon="@drawable/ic_action_setting"
+        app:icon="?attr/theme_icon_setting"
         app:iconGravity="textStart"
         app:iconTint="?attr/colorPrimary" />
 

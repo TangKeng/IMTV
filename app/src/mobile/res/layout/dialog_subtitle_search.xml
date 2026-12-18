@@ -37,7 +37,8 @@
             android:layout_marginStart="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:focusable="true"
-            android:src="@drawable/ic_action_setting" />
+            android:src="?attr/theme_icon_setting"
+            app:tint="?attr/palette_accent" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

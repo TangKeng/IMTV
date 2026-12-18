@@ -399,7 +399,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:drawableStart="@drawable/ic_action_audio"
+                android:drawableStart="?attr/theme_icon_chat"
                 android:drawablePadding="12dp"
                 android:drawableTint="?attr/palette_accent"
                 android:text="@string/setting_danmaku"

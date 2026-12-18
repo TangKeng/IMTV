@@ -115,7 +115,7 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/vod_group_edit"
         android:padding="10dp"
-        android:src="@drawable/ic_action_setting"
+        android:src="?attr/theme_icon_setting"
         app:tint="?attr/colorOnSurfaceVariant" />
 
     <androidx.appcompat.widget.AppCompatImageButton
@@ -125,7 +125,7 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/vod_group_delete"
         android:padding="10dp"
-        android:src="@drawable/ic_action_delete"
+        android:src="?attr/theme_icon_trash"
         app:tint="?attr/colorError" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

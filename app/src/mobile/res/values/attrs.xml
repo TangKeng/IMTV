@@ -64,4 +64,7 @@
     <attr name="theme_icon_chat" format="reference" />
     <attr name="theme_icon_clock" format="reference" />
     <attr name="theme_icon_fullscreen" format="reference" />
+    <attr name="theme_icon_scale_fill" format="reference" />
+    <attr name="theme_icon_scale_crop" format="reference" />
+    <attr name="theme_icon_scale" format="reference" />
 </resources>

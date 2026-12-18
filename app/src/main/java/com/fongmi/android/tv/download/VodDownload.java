@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.scheduler.Requirements;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.player.exo.ExoMediaSourceFactory;
+import com.fongmi.android.tv.setting.DownloadSetting;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Auth;
 
@@ -57,9 +58,19 @@ public final class VodDownload {
         // 直接构造 DownloadManager 时默认处于暂停状态（正常由 DownloadService 恢复），
         // 不显式恢复会让所有任务永远停在 STATE_QUEUED。
         manager.resumeDownloads();
-        // 部分 ROM / VPN 下 ConnectivityManager 无 VALIDATED capability，默认的 NETWORK
-        // 要求会被误判为不满足而持续排队；无网络时交由下载器失败重试，状态更透明。
-        manager.setRequirements(new Requirements(0));
+        applySettings();
+    }
+
+    /**
+     * 应用下载控制项（并发数 / 网络要求），改动后调用即可实时生效。
+     *
+     * <p>网络要求：默认 {@code new Requirements(0)}（任何网络都下载）。
+     * 部分 ROM / VPN 下 ConnectivityManager 无 VALIDATED capability，默认的 NETWORK
+     * 要求会被误判为不满足而持续排队；「仅 Wi-Fi」才显式要求不计费网络。</p>
+     */
+    public void applySettings() {
+        manager.setMaxParallelDownloads(DownloadSetting.getQueue());
+        manager.setRequirements(DownloadSetting.isWifiOnly() ? new Requirements(Requirements.NETWORK_UNMETERED) : new Requirements(0));
     }
 
     public static synchronized VodDownload get() {
@@ -68,14 +79,39 @@ public final class VodDownload {
     }
 
     /**
+     * 换下载存放位置后重建整套下载环境。
+     *
+     * <p>media3 的缓存目录绑定在 {@code SimpleCache} 与 {@code DownloadManager} 上，改目录只能
+     * 整体重建：先暂停并清空旧任务（索引里指向旧缓存，留着就会显示「已完成」却播不出来），
+     * 释放旧缓存目录，再按新目录重建。</p>
+     */
+    public static synchronized void switchCacheDir() {
+        if (instance != null) {
+            try {
+                instance.manager.pauseDownloads();
+                instance.manager.removeAllDownloads();
+            } catch (Exception ignored) {
+            }
+            try {
+                instance.manager.release();
+            } catch (Exception ignored) {
+            }
+            instance = null;
+        }
+        ExoMediaSourceFactory.releaseOfflineCache();
+        get();
+    }
+
+    /**
      * 缓存数据源：读缓存走本地文件，写缓存走带请求头的上游（下载任务专用）。
+     * 上游再套一层 {@link ThrottleDataSource}，让「速度上限」对分片下载同样生效。
      */
     private static CacheDataSource.Factory createCacheFactory() {
         HttpDataSource.Factory upstream = new OkHttpDataSource.Factory(OkHttp.player(null));
         DataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(App.get(), upstream);
         return new CacheDataSource.Factory()
                 .setCache(ExoMediaSourceFactory.getOfflineCache())
-                .setUpstreamDataSourceFactory(dataSourceFactory)
+                .setUpstreamDataSourceFactory(ThrottleDataSource.wrap(dataSourceFactory))
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     }
 

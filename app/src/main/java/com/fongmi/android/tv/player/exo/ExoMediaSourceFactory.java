@@ -31,6 +31,7 @@ import androidx.media3.extractor.ts.TsExtractor;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.player.media.ConcatenatingUrl;
 import com.fongmi.android.tv.player.subtitle.AssSubtitleSupport;
+import com.fongmi.android.tv.setting.DownloadSetting;
 import com.fongmi.android.tv.setting.PreloadSetting;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Auth;
@@ -158,7 +159,20 @@ public class ExoMediaSourceFactory implements MediaSource.Factory {
      */
     public static synchronized Cache getOfflineCache() {
         if (offlineCache != null) return offlineCache;
-        return offlineCache = new SimpleCache(Path.exoCacheOffline(), new NoOpCacheEvictor(), getDatabaseProvider());
+        return offlineCache = new SimpleCache(DownloadSetting.getDir(), new NoOpCacheEvictor(), getDatabaseProvider());
+    }
+
+    /**
+     * 释放离线缓存：用户换下载存放位置时必须先释放旧目录上的缓存，再按新目录重建，
+     * 否则 {@code SimpleCache} 仍然锁着旧目录，新目录的文件也不会被读到。
+     */
+    public static synchronized void releaseOfflineCache() {
+        if (offlineCache == null) return;
+        try {
+            offlineCache.release();
+        } catch (Exception ignored) {
+        }
+        offlineCache = null;
     }
 
     private static StandaloneDatabaseProvider getDatabaseProvider() {

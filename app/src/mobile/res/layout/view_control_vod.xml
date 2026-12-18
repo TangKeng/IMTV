@@ -21,7 +21,8 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:scaleType="center"
-            android:src="?attr/theme_icon_back" />
+            android:src="?attr/theme_icon_back"
+            app:tint="@color/white" />
 
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/heading"
@@ -69,7 +70,8 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:scaleType="center"
-                android:src="?attr/theme_icon_cast" />
+                android:src="?attr/theme_icon_cast"
+                app:tint="@color/white" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/info"
@@ -77,7 +79,8 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:scaleType="center"
-                android:src="?attr/theme_icon_info" />
+                android:src="?attr/theme_icon_info"
+                app:tint="@color/white" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/keep"
@@ -85,7 +88,8 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:scaleType="center"
-                android:src="?attr/theme_icon_keep" />
+                android:src="?attr/theme_icon_keep"
+                app:tint="@color/white" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/setting"
@@ -93,7 +97,8 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:scaleType="center"
-                android:src="?attr/theme_icon_setting" />
+                android:src="?attr/theme_icon_setting"
+                app:tint="@color/white" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.appcompat.widget.LinearLayoutCompat>
@@ -113,7 +118,8 @@
             android:background="@drawable/shape_control"
             android:src="?attr/theme_icon_prev"
             android:visibility="gone"
-            tools:visibility="visible" />
+            tools:visibility="visible"
+            app:tint="@color/white" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/play"
@@ -123,7 +129,8 @@
             android:layout_marginEnd="40dp"
             android:background="@drawable/shape_play_hero_circle"
             android:padding="14dp"
-            android:src="?attr/theme_icon_play" />
+            android:src="?attr/theme_icon_play"
+            app:tint="@color/white" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/next"
@@ -132,7 +139,8 @@
             android:background="@drawable/shape_control"
             android:src="?attr/theme_icon_next"
             android:visibility="gone"
-            tools:visibility="visible" />
+            tools:visibility="visible"
+            app:tint="@color/white" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -151,7 +159,8 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:scaleType="center"
-            android:src="?attr/theme_icon_chat" />
+            android:src="?attr/theme_icon_chat"
+            app:tint="@color/white" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -182,7 +191,8 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/play_fullscreen"
             android:scaleType="center"
-            android:src="?attr/theme_icon_fullscreen" />
+            android:src="?attr/theme_icon_fullscreen"
+            app:tint="@color/white" />
 
         <androidx.media3.ui.PlayerSeekView
             android:id="@+id/seek"

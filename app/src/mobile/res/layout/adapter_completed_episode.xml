@@ -29,7 +29,7 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/download_delete"
         android:padding="3dp"
-        android:src="@drawable/ic_action_delete"
+        android:src="?attr/theme_icon_trash"
         android:visibility="gone"
         app:tint="?attr/colorPrimary" />
 

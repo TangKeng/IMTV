@@ -44,7 +44,7 @@
         android:background="@drawable/shape_download_check_box"
         android:contentDescription="@null"
         android:padding="3dp"
-        android:src="@drawable/ic_action_check"
+        android:src="?attr/theme_icon_check"
         android:visibility="gone"
         app:tint="@android:color/white"
         tools:visibility="visible" />

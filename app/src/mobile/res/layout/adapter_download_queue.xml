@@ -73,7 +73,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/download_delete"
             android:padding="9dp"
-            android:src="@drawable/ic_action_delete"
+            android:src="?attr/theme_icon_trash"
             app:tint="?attr/colorOnSurfaceVariant" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.appcompat.widget.LinearLayoutCompat xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/right"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
@@ -12,7 +13,8 @@
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="center"
-        android:src="?attr/theme_icon_lock" />
+        android:src="?attr/theme_icon_lock"
+        app:tint="@color/white" />
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/rotate"
@@ -20,6 +22,7 @@
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="center"
-        android:src="?attr/theme_icon_rotate" />
+        android:src="?attr/theme_icon_rotate"
+        app:tint="@color/white" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

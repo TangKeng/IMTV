@@ -3,7 +3,6 @@ package com.fongmi.android.tv.ui.dialog;
 import android.content.Context;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
 
@@ -12,7 +11,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.databinding.ViewSettingDanmakuBinding;
 import com.fongmi.android.tv.databinding.ViewSettingPlayerBinding;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
@@ -147,20 +145,13 @@ final class PlayerSettingPanel {
         }).show();
     }
 
-    /** 弹幕设置以对话框形式展开，内容与弹幕设置页一致，不再跳页。 */
+    /** 弹幕设置以同层对话框展开，内容与弹幕载入面板一致，「播放设置」保持打开。 */
     private void showDanmaku() {
-        ViewSettingDanmakuBinding danmaku = ViewSettingDanmakuBinding.inflate(LayoutInflater.from(context()));
-        new DanmakuLoadPanel(danmaku).bind();
-        new MaterialAlertDialogBuilder(context())
-                .setTitle(R.string.setting_danmaku)
-                .setView(danmaku.getRoot())
-                .setPositiveButton(R.string.player_setting_done, null)
-                .show();
+        DanmakuLoadDialog.show(host);
     }
 
     private void onDecode() {
-        // 先收起当前面板，再由宿主决定进入解码设置页还是播放器内的解码弹窗
-        dismissHost();
+        // 只再叠一层解码对话框：关掉播放设置会让用户改完还要重新打开一次
         if (listener != null) listener.onDecode();
     }
 

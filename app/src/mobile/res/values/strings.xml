@@ -189,4 +189,24 @@
     <string name="theme_style_art">Art</string>
     <string name="theme_style_metal">Metal</string>
     <string name="theme_style_casual">Casual</string>
+    <!-- 下载设置抽屉 -->
+    <string name="download_setting">Download settings</string>
+    <string name="download_setting_dir">Save to</string>
+    <string name="download_setting_open">Open folder</string>
+    <string name="download_setting_queue">Parallel downloads</string>
+    <string name="download_setting_speed">Speed limit</string>
+    <string name="download_setting_speed_none">Unlimited</string>
+    <string name="download_setting_speed_value">%1$d MB/s</string>
+    <string name="download_setting_wifi">Wi-Fi only</string>
+    <string name="download_setting_hint">Tap Save to and pick a folder with the system file manager; downloads go to an IMTV subfolder there. Parallel downloads and speed limit apply immediately. With Wi-Fi only on, tasks stay queued on mobile data.</string>
+    <string name="download_setting_path_copied">Folder path copied</string>
+    <string name="download_setting_open_failed">No file manager can open this folder</string>
+    <string name="download_setting_dir_info">Path: %1$s\nFiles: %2$d\nSize: %3$s\n\nIf the system file manager cannot open this folder, copy the path instead.</string>
+    <string name="download_setting_copy_path">Copy path</string>
+    <string name="download_setting_dir_permission">Choosing a save location needs all files access so downloads can be written to a public folder.</string>
+    <string name="download_setting_dir_grant">Grant</string>
+    <string name="download_setting_dir_invalid">This location is not writable, pick a folder in device storage</string>
+    <string name="download_setting_dir_change_title">Change save location</string>
+    <string name="download_setting_dir_change_message">Downloads will be saved to %1$s. Existing downloads will be cleared and must be downloaded again.</string>
+    <string name="download_setting_dir_changed">Save location updated</string>
 </resources>

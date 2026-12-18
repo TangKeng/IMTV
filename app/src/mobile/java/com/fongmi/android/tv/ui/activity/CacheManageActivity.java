@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.StatFs;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 
@@ -24,6 +25,7 @@ import com.fongmi.android.tv.ui.adapter.CacheManageAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.CompletedEpisodeDialog;
 import com.fongmi.android.tv.ui.dialog.DownloadManageDialog;
+import com.fongmi.android.tv.ui.dialog.DownloadSettingDialog;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
@@ -179,8 +181,21 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
     }
 
     @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_cache_manage, menu);
+        return true;
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) finish();
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        if (item.getItemId() == R.id.action_setting) {
+            DownloadSettingDialog.show(this);
+            return true;
+        }
         return super.onOptionsItemSelected(item);
     }
 }

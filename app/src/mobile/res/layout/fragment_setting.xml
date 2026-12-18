@@ -40,7 +40,8 @@
                 android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:drawableTint="?attr/palette_accent" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/vodGroup"
@@ -61,7 +62,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_layers"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/vodGroupText"
@@ -99,7 +100,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_play"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -114,7 +115,8 @@
                 android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:drawableTint="?attr/palette_accent" />
 
             <!-- 模块管理入口按产品要求隐藏，面板代码保留 -->
             <androidx.appcompat.widget.LinearLayoutCompat
@@ -152,7 +154,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_check"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/sizeText"
@@ -182,7 +184,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_globe"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/languageText"
@@ -212,7 +214,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_palette"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/themeColorText"
@@ -242,7 +244,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_shield"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/dohText"
@@ -266,7 +268,8 @@
                 android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:drawableTint="?attr/palette_accent" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/incognito"
@@ -284,7 +287,7 @@
                     android:text="@string/setting_incognito"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
-                    android:drawableStart="?attr/theme_icon_eye"
+                    android:drawableStart="?attr/theme_icon_eye_on"
                     android:drawablePadding="12dp"
                     android:drawableTint="?attr/palette_accent" />
 
@@ -322,7 +325,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_cloud"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/restore"
@@ -358,7 +361,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_folder"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/cacheText"
@@ -390,7 +393,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_download"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
@@ -412,7 +415,8 @@
                 android:drawablePadding="6dp"
                 android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:drawableTint="?attr/palette_accent" />
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/version"
@@ -431,7 +435,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="?attr/theme_icon_info"
                     android:drawablePadding="12dp"
-                    android:drawableTint="?attr/palette_accent"/>
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/versionText"

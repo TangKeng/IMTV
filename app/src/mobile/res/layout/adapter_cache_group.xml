@@ -19,7 +19,8 @@
             android:layout_height="match_parent"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/download_delete"
-            android:src="@drawable/ic_action_delete" />
+            android:src="?attr/theme_icon_trash"
+            app:tint="?attr/palette_accent" />
 
     </FrameLayout>
 

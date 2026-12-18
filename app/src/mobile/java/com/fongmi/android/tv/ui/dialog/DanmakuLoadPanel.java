@@ -14,7 +14,7 @@ import com.google.android.material.textfield.TextInputEditText;
 
 /**
  * 「弹幕设置」内容面板：载入开关、弹幕接口、自动匹配、蜘蛛优先。
- * 布局为公有的 {@code view_setting_danmaku}，由「播放设置」以内嵌对话框的形式弹出。
+ * 布局为公有的 {@code view_setting_danmaku}，由 {@link DanmakuLoadDialog} 承载弹出。
  */
 final class DanmakuLoadPanel {
 

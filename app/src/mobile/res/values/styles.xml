@@ -7,6 +7,7 @@
     -->
     <style name="Theme.Base" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/bg_window_paper</item>
+        <item name="homeAsUpIndicator">@drawable/ic_theme_back_paper</item>
         <item name="android:colorBackground">?attr/palette_background</item>
         <item name="android:statusBarColor">@color/transparent</item>
         <item name="android:navigationBarColor">@color/transparent</item>
@@ -92,6 +93,9 @@
         <item name="theme_icon_chat">@drawable/ic_theme_chat_paper</item>
         <item name="theme_icon_clock">@drawable/ic_theme_clock_paper</item>
         <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_paper</item>
+        <item name="theme_icon_scale_fill">@drawable/ic_theme_scale_fill_paper</item>
+        <item name="theme_icon_scale_crop">@drawable/ic_theme_scale_crop_paper</item>
+        <item name="theme_icon_scale">@drawable/ic_theme_scale_paper</item>
     </style>
 
     <!-- 深色版骨架：赛博 / 数码 / 金属三种深底风格共用，颜色同样全部来自 palette_* -->
@@ -130,6 +134,7 @@
     <!-- 赛博：近黑底 + 霓虹洋红 -->
     <style name="Theme.Palette.Cyber" parent="Theme.Base.Dark">
         <item name="android:windowBackground">@drawable/bg_window_cyber</item>
+        <item name="homeAsUpIndicator">@drawable/ic_theme_back_cyber</item>
         <item name="palette_background">#07060D</item>
         <item name="palette_surface">#12101C</item>
         <item name="palette_surface_2">#1C1930</item>
@@ -183,11 +188,15 @@
         <item name="theme_icon_chat">@drawable/ic_theme_chat_cyber</item>
         <item name="theme_icon_clock">@drawable/ic_theme_clock_cyber</item>
         <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_cyber</item>
+        <item name="theme_icon_scale_fill">@drawable/ic_theme_scale_fill_cyber</item>
+        <item name="theme_icon_scale_crop">@drawable/ic_theme_scale_crop_cyber</item>
+        <item name="theme_icon_scale">@drawable/ic_theme_scale_cyber</item>
     </style>
 
     <!-- 数码：冷调深蓝灰 + 电光蓝 -->
     <style name="Theme.Palette.Digital" parent="Theme.Base.Dark">
         <item name="android:windowBackground">@drawable/bg_window_digital</item>
+        <item name="homeAsUpIndicator">@drawable/ic_theme_back_digital</item>
         <item name="palette_background">#080E14</item>
         <item name="palette_surface">#101A22</item>
         <item name="palette_surface_2">#17262F</item>
@@ -241,11 +250,15 @@
         <item name="theme_icon_chat">@drawable/ic_theme_chat_digital</item>
         <item name="theme_icon_clock">@drawable/ic_theme_clock_digital</item>
         <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_digital</item>
+        <item name="theme_icon_scale_fill">@drawable/ic_theme_scale_fill_digital</item>
+        <item name="theme_icon_scale_crop">@drawable/ic_theme_scale_crop_digital</item>
+        <item name="theme_icon_scale">@drawable/ic_theme_scale_digital</item>
     </style>
 
     <!-- 金属：石墨黑 + 钢银 -->
     <style name="Theme.Palette.Metal" parent="Theme.Base.Dark">
         <item name="android:windowBackground">@drawable/bg_window_metal</item>
+        <item name="homeAsUpIndicator">@drawable/ic_theme_back_metal</item>
         <item name="palette_background">#0C0D0E</item>
         <item name="palette_surface">#16181A</item>
         <item name="palette_surface_2">#212427</item>
@@ -299,11 +312,15 @@
         <item name="theme_icon_chat">@drawable/ic_theme_chat_metal</item>
         <item name="theme_icon_clock">@drawable/ic_theme_clock_metal</item>
         <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_metal</item>
+        <item name="theme_icon_scale_fill">@drawable/ic_theme_scale_fill_metal</item>
+        <item name="theme_icon_scale_crop">@drawable/ic_theme_scale_crop_metal</item>
+        <item name="theme_icon_scale">@drawable/ic_theme_scale_metal</item>
     </style>
 
     <!-- 艺术：柔雾紫画布 + 紫罗兰 -->
     <style name="Theme.Palette.Art" parent="Theme.Base">
         <item name="android:windowBackground">@drawable/bg_window_art</item>
+        <item name="homeAsUpIndicator">@drawable/ic_theme_back_art</item>
         <item name="palette_background">#F2EDF7</item>
         <item name="palette_surface">#FAF7FE</item>
         <item name="palette_surface_2">#E6DDF0</item>
@@ -357,11 +374,15 @@
         <item name="theme_icon_chat">@drawable/ic_theme_chat_art</item>
         <item name="theme_icon_clock">@drawable/ic_theme_clock_art</item>
         <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_art</item>
+        <item name="theme_icon_scale_fill">@drawable/ic_theme_scale_fill_art</item>
+        <item name="theme_icon_scale_crop">@drawable/ic_theme_scale_crop_art</item>
+        <item name="theme_icon_scale">@drawable/ic_theme_scale_art</item>
     </style>
 
     <!-- 休闲：奶油薄荷 + 草绿 -->
     <style name="Theme.Palette.Casual" parent="Theme.Base">
         <item name="android:windowBackground">@drawable/bg_window_casual</item>
+        <item name="homeAsUpIndicator">@drawable/ic_theme_back_casual</item>
         <item name="palette_background">#EFF5F0</item>
         <item name="palette_surface">#F9FCF9</item>
         <item name="palette_surface_2">#E0EDE3</item>
@@ -415,6 +436,9 @@
         <item name="theme_icon_chat">@drawable/ic_theme_chat_casual</item>
         <item name="theme_icon_clock">@drawable/ic_theme_clock_casual</item>
         <item name="theme_icon_fullscreen">@drawable/ic_theme_fullscreen_casual</item>
+        <item name="theme_icon_scale_fill">@drawable/ic_theme_scale_fill_casual</item>
+        <item name="theme_icon_scale_crop">@drawable/ic_theme_scale_crop_casual</item>
+        <item name="theme_icon_scale">@drawable/ic_theme_scale_casual</item>
     </style>
 
     <style name="Theme.Splash" parent="Theme.SplashScreen">

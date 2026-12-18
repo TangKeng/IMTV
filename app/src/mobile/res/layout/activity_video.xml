@@ -256,7 +256,7 @@
                             android:layout_height="20dp"
                             android:layout_marginStart="8dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
-                            android:src="@drawable/ic_action_reverse"
+                            android:src="?attr/theme_icon_rotate"
                             app:tint="?attr/colorOnSurface"
                             android:visibility="gone"
                             tools:visibility="visible" />

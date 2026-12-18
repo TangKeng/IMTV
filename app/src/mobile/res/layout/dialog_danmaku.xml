@@ -32,7 +32,8 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/content_title"
             android:focusable="false"
-            android:src="@drawable/ic_action_content" />
+            android:src="?attr/theme_icon_layers"
+            app:tint="?attr/palette_accent" />
 
         <com.fongmi.android.tv.ui.custom.DialogActionView
             android:id="@+id/search"
@@ -41,8 +42,9 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_action_search"
-            android:visibility="gone" />
+            android:src="?attr/theme_icon_search"
+            android:visibility="gone"
+            app:tint="?attr/palette_accent" />
 
         <com.fongmi.android.tv.ui.custom.DialogActionView
             android:id="@+id/choose"
@@ -50,7 +52,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_action_choose" />
+            android:src="?attr/theme_icon_check"
+            app:tint="?attr/palette_accent" />
 
         <com.fongmi.android.tv.ui.custom.DialogActionView
             android:id="@+id/setting"
@@ -59,7 +62,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="?attr/theme_icon_chat" />
+            android:src="?attr/theme_icon_chat"
+            app:tint="?attr/palette_accent" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

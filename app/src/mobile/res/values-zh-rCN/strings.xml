@@ -189,4 +189,24 @@
     <string name="theme_style_art">艺术</string>
     <string name="theme_style_metal">金属</string>
     <string name="theme_style_casual">休闲</string>
+    <!-- 下载设置抽屉 -->
+    <string name="download_setting">下载设置</string>
+    <string name="download_setting_dir">存放位置</string>
+    <string name="download_setting_open">打开目录</string>
+    <string name="download_setting_queue">同时下载</string>
+    <string name="download_setting_speed">速度上限</string>
+    <string name="download_setting_speed_none">不限</string>
+    <string name="download_setting_speed_value">%1$d MB/s</string>
+    <string name="download_setting_wifi">仅 Wi-Fi 下载</string>
+    <string name="download_setting_hint">点「存放位置」可用系统文件管理器挑一个目录，下载内容保存在该目录下的 IMTV 子文件夹。同时下载与速度上限改完立即生效；开启「仅 Wi-Fi 下载」后，移动网络下任务会保持在排队状态。</string>
+    <string name="download_setting_path_copied">目录路径已复制</string>
+    <string name="download_setting_open_failed">没有可打开该目录的文件管理器</string>
+    <string name="download_setting_dir_info">路径：%1$s\n文件：%2$d 个\n占用：%3$s\n\n系统文件管理器打不开这个目录时可复制路径自行查看。</string>
+    <string name="download_setting_copy_path">复制路径</string>
+    <string name="download_setting_dir_permission">选择存放位置需要「所有文件访问」权限，下载内容才能写进公共目录。</string>
+    <string name="download_setting_dir_grant">去授权</string>
+    <string name="download_setting_dir_invalid">这个位置无法写入，请选择设备存储中的目录</string>
+    <string name="download_setting_dir_change_title">更改存放位置</string>
+    <string name="download_setting_dir_change_message">下载内容将保存到 %1$s。更改后已下载的内容会被清除，需要重新下载。</string>
+    <string name="download_setting_dir_changed">存放位置已更新</string>
 </resources>

@@ -315,9 +315,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.action.scale.setContentDescription(getString(R.string.play_scale) + " " + scaleText);
     }
 
-    /** 0=原始(FIT) 1=填充/平铺(FILL) 2=裁剪(ZOOM)，图标随缩放模式切换。 */
+    /** 0=原始(FIT) 1=填充/平铺(FILL) 2=裁剪(ZOOM)，图标随缩放模式切换，且取当前主题风格的线稿。 */
     private int getScaleIcon(int scale) {
-        return scale == 1 ? R.drawable.ic_control_scale_fill : scale == 2 ? R.drawable.ic_control_scale_crop : R.drawable.ic_control_scale;
+        int fallback = scale == 1 ? R.drawable.ic_control_scale_fill : scale == 2 ? R.drawable.ic_control_scale_crop : R.drawable.ic_control_scale;
+        int attr = scale == 1 ? R.attr.theme_icon_scale_fill : scale == 2 ? R.attr.theme_icon_scale_crop : R.attr.theme_icon_scale;
+        int icon = ThemeStyle.drawable(this, attr);
+        return icon != 0 ? icon : fallback;
     }
 
     @Override

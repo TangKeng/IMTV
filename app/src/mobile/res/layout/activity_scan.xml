@@ -22,7 +22,8 @@
         android:contentDescription="@string/scan_back"
         android:padding="12dp"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_arrow_back" />
+        android:src="?attr/theme_icon_back"
+        android:tint="@color/white" />
 
     <!-- 从相册选一张二维码图片识别：相机扫不了截图、别人发来的码时用 -->
     <ImageButton
@@ -36,7 +37,7 @@
         android:contentDescription="@string/scan_gallery"
         android:padding="16dp"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_action_image"
+        android:src="?attr/theme_icon_search"
         android:tint="@color/white" />
 
 </FrameLayout>

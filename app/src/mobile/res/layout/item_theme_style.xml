@@ -51,7 +51,7 @@
         android:id="@+id/check"
         android:layout_width="20dp"
         android:layout_height="20dp"
-        android:src="@drawable/ic_action_check"
+        android:src="?attr/theme_icon_check"
         app:tint="?attr/colorPrimary" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
