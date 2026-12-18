@@ -12,6 +12,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.FragmentModuleBinding;
 import com.fongmi.android.tv.databinding.ItemModuleBinding;
 import com.fongmi.android.tv.model.ModuleViewModel;
+import com.fongmi.android.tv.setting.ThemeStyle;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ModuleDialog;
@@ -41,7 +42,8 @@ public class ModuleFragment extends BaseFragment {
 
     @Override
     protected void initView() {
-        mBinding.toolbar.getMenu().add(R.string.module_check).setIcon(R.drawable.ic_setting_refresh).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        int refresh = ThemeStyle.drawable(requireContext(), R.attr.theme_icon_rotate);
+        mBinding.toolbar.getMenu().add(R.string.module_check).setIcon(refresh == 0 ? R.drawable.ic_setting_refresh : refresh).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         mBinding.toolbar.setOnMenuItemClickListener(this::onCheck);
         models = new ModuleViewModel[]{ModuleViewModel.get(getRoot(), RuntimeModule.BDJ), ModuleViewModel.get(getRoot(), RuntimeModule.PYTHON), ModuleViewModel.get(getRoot(), RuntimeModule.NODEJS), ModuleViewModel.get(getRoot(), RuntimeModule.QUICKJS), ModuleViewModel.get(getRoot(), RuntimeModule.THUNDER), ModuleViewModel.get(getRoot(), RuntimeModule.MPV)};
         items = new ItemModuleBinding[]{mBinding.bdj, mBinding.python, mBinding.nodejs, mBinding.quickjs, mBinding.thunder, mBinding.mpv};

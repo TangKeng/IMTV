@@ -100,6 +100,7 @@ public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Li
         mBinding.themeColorText.setText(getThemeText());
         mBinding.dohText.setText(getDohList()[getDohIndex()]);
         mBinding.incognitoText.setText(Setting.getSwitch(Setting.isIncognito()));
+        setIncognitoIcon();
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[PlayerSetting.getSize(PlayerSetting.SIZE_MOBILE)]);
         mBinding.languageText.setText((languages = ResUtil.getStringArray(R.array.select_language))[LanguageSetting.getIndex()]);
     }
@@ -222,6 +223,14 @@ public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Li
     private void setIncognito(View view) {
         Setting.putIncognito(!Setting.isIncognito());
         mBinding.incognitoText.setText(Setting.getSwitch(Setting.isIncognito()));
+        setIncognitoIcon();
+    }
+
+    /** 无痕开关与图标联动：开=睁眼，关=划掉的眼睛，图形取自当前风格。 */
+    private void setIncognitoIcon() {
+        int attr = Setting.isIncognito() ? R.attr.theme_icon_eye_on : R.attr.theme_icon_eye;
+        int icon = ThemeStyle.drawable(requireContext(), attr);
+        if (icon != 0) mBinding.incognitoIcon.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
     }
 
     private void setSize(View view) {

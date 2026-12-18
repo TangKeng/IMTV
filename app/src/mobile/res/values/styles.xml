@@ -77,6 +77,7 @@
         <item name="theme_icon_layers">@drawable/ic_theme_layers_paper</item>
         <item name="theme_icon_shield">@drawable/ic_theme_shield_paper</item>
         <item name="theme_icon_eye">@drawable/ic_theme_eye_paper</item>
+        <item name="theme_icon_eye_on">@drawable/ic_theme_eye_on_paper</item>
         <item name="theme_icon_palette">@drawable/ic_theme_palette_paper</item>
         <item name="theme_icon_more">@drawable/ic_theme_more_paper</item>
         <item name="theme_icon_lock">@drawable/ic_theme_lock_paper</item>
@@ -167,6 +168,7 @@
         <item name="theme_icon_layers">@drawable/ic_theme_layers_cyber</item>
         <item name="theme_icon_shield">@drawable/ic_theme_shield_cyber</item>
         <item name="theme_icon_eye">@drawable/ic_theme_eye_cyber</item>
+        <item name="theme_icon_eye_on">@drawable/ic_theme_eye_on_cyber</item>
         <item name="theme_icon_palette">@drawable/ic_theme_palette_cyber</item>
         <item name="theme_icon_more">@drawable/ic_theme_more_cyber</item>
         <item name="theme_icon_lock">@drawable/ic_theme_lock_cyber</item>
@@ -224,6 +226,7 @@
         <item name="theme_icon_layers">@drawable/ic_theme_layers_digital</item>
         <item name="theme_icon_shield">@drawable/ic_theme_shield_digital</item>
         <item name="theme_icon_eye">@drawable/ic_theme_eye_digital</item>
+        <item name="theme_icon_eye_on">@drawable/ic_theme_eye_on_digital</item>
         <item name="theme_icon_palette">@drawable/ic_theme_palette_digital</item>
         <item name="theme_icon_more">@drawable/ic_theme_more_digital</item>
         <item name="theme_icon_lock">@drawable/ic_theme_lock_digital</item>
@@ -281,6 +284,7 @@
         <item name="theme_icon_layers">@drawable/ic_theme_layers_metal</item>
         <item name="theme_icon_shield">@drawable/ic_theme_shield_metal</item>
         <item name="theme_icon_eye">@drawable/ic_theme_eye_metal</item>
+        <item name="theme_icon_eye_on">@drawable/ic_theme_eye_on_metal</item>
         <item name="theme_icon_palette">@drawable/ic_theme_palette_metal</item>
         <item name="theme_icon_more">@drawable/ic_theme_more_metal</item>
         <item name="theme_icon_lock">@drawable/ic_theme_lock_metal</item>
@@ -338,6 +342,7 @@
         <item name="theme_icon_layers">@drawable/ic_theme_layers_art</item>
         <item name="theme_icon_shield">@drawable/ic_theme_shield_art</item>
         <item name="theme_icon_eye">@drawable/ic_theme_eye_art</item>
+        <item name="theme_icon_eye_on">@drawable/ic_theme_eye_on_art</item>
         <item name="theme_icon_palette">@drawable/ic_theme_palette_art</item>
         <item name="theme_icon_more">@drawable/ic_theme_more_art</item>
         <item name="theme_icon_lock">@drawable/ic_theme_lock_art</item>
@@ -395,6 +400,7 @@
         <item name="theme_icon_layers">@drawable/ic_theme_layers_casual</item>
         <item name="theme_icon_shield">@drawable/ic_theme_shield_casual</item>
         <item name="theme_icon_eye">@drawable/ic_theme_eye_casual</item>
+        <item name="theme_icon_eye_on">@drawable/ic_theme_eye_on_casual</item>
         <item name="theme_icon_palette">@drawable/ic_theme_palette_casual</item>
         <item name="theme_icon_more">@drawable/ic_theme_more_casual</item>
         <item name="theme_icon_lock">@drawable/ic_theme_lock_casual</item>

@@ -4,7 +4,7 @@
 
     <item
         android:id="@+id/deviceConnect"
-        android:icon="@drawable/ic_home_connect"
+        android:icon="?attr/theme_icon_cast"
         android:title="@string/home_push"
         app:iconTint="?attr/colorOnSurface"
         app:showAsAction="always" />

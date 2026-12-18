@@ -271,7 +271,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="?attr/selectableItemBackgroundBorderless"
-                            android:src="@drawable/ic_action_more"
+                            android:src="?attr/theme_icon_more"
                             app:tint="?attr/colorOnSurface"
                             android:visibility="gone"
                             tools:visibility="visible" />
@@ -283,7 +283,7 @@
                             android:layout_marginStart="8dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="@string/cache_action"
-                            android:src="@drawable/ic_action_cache"
+                            android:src="?attr/theme_icon_download"
                             app:tint="?attr/colorOnSurface"
                             android:visibility="gone"
                             tools:visibility="visible" />

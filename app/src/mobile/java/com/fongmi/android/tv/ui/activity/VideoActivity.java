@@ -81,6 +81,7 @@ import com.fongmi.android.tv.player.media.PlaySpec;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.setting.DanmakuSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
+import com.fongmi.android.tv.setting.ThemeStyle;
 import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
 import com.fongmi.android.tv.ui.adapter.FlagAdapter;
 import com.fongmi.android.tv.ui.adapter.QualityAdapter;
@@ -1572,15 +1573,25 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void checkKeepImg() {
-        mBinding.control.keep.setImageResource(Keep.find(getHistoryKey()) == null ? R.drawable.ic_control_keep_off : R.drawable.ic_control_keep_on);
+        setStateIcon(mBinding.control.keep, R.attr.theme_icon_keep, Keep.find(getHistoryKey()) != null);
     }
 
     private void checkLockImg() {
-        mBinding.control.right.lock.setImageResource(isLock() ? R.drawable.ic_control_lock_on : R.drawable.ic_control_lock_off);
+        setStateIcon(mBinding.control.right.lock, R.attr.theme_icon_lock, isLock());
     }
 
     private void checkDanmakuImg() {
-        mBinding.control.danmaku.setImageResource(DanmakuSetting.isShow() ? R.drawable.ic_control_danmaku_on : R.drawable.ic_control_danmaku_off);
+        setStateIcon(mBinding.control.danmaku, R.attr.theme_icon_chat, DanmakuSetting.isShow());
+    }
+
+    /**
+     * 状态型图标（收藏 / 锁屏 / 弹幕）：图形始终取当前风格的那一个，
+     * 开 / 关只差不透明度——避免为每个状态再各出一套图，也不会破坏同一套线条语言。
+     */
+    private void setStateIcon(android.widget.ImageView view, int attr, boolean on) {
+        int icon = ThemeStyle.drawable(this, attr);
+        if (icon != 0) view.setImageResource(icon);
+        view.setImageAlpha(on ? 255 : 120);
     }
 
     private void createKeep() {
@@ -1933,6 +1944,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         Util.toggleFullscreen(this, this.fullscreen = fullscreen);
         mBinding.control.fullscreen.setImageResource(fullscreen ? R.drawable.ic_control_fullscreen_exit : R.drawable.ic_control_fullscreen);
         mBinding.control.fullscreen.setContentDescription(getString(fullscreen ? R.string.play_fullscreen_exit : R.string.play_fullscreen));
+        int fullscreenIcon = ThemeStyle.drawable(this, R.attr.theme_icon_fullscreen);
+        if (fullscreenIcon != 0) mBinding.control.fullscreen.setImageResource(fullscreenIcon);
     }
 
     public boolean isUseParse() {

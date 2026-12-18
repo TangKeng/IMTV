@@ -36,6 +36,7 @@
     <attr name="theme_hero_backdrop" format="reference" />
     <attr name="theme_icon_deco" format="reference" />
     <attr name="theme_icon_tick" format="reference" />
+    <attr name="theme_icon_eye_on" format="reference" />
     <attr name="theme_icon_cpu" format="reference" />
     <attr name="theme_icon_replay" format="reference" />
     <attr name="theme_icon_repeat" format="reference" />

@@ -33,6 +33,7 @@ import com.fongmi.android.tv.event.StateEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.FilterListener;
 import com.fongmi.android.tv.impl.SiteListener;
+import com.fongmi.android.tv.setting.ThemeStyle;
 import com.fongmi.android.tv.setting.VodGroupSetting;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.ui.activity.HistoryActivity;
@@ -365,7 +366,9 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     }
 
     private void setLogo() {
-        ImgUtil.logo(mBinding.logo, R.drawable.ic_nav_homepage);
+        // 品牌位图标同样跟随主题风格：站点 logo 缺失时用当前风格的首页图标兜底
+        int icon = ThemeStyle.drawable(requireContext(), R.attr.theme_icon_vod);
+        ImgUtil.logo(mBinding.logo, icon == 0 ? R.drawable.ic_nav_homepage : icon);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
