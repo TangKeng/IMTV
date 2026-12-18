@@ -315,6 +315,7 @@
     <string name="backup_success">Backup successful</string>
     <string name="backup_fail">Backup failed</string>
     <string name="backup_access_denied">Storage access not granted, operation canceled</string>
+    <string name="backup_delete_confirm">Delete backup "%1$s"? This cannot be undone.</string>
 
     <!-- Player -->
     <string name="player">Player</string>

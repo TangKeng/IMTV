@@ -313,6 +313,7 @@
     <string name="backup_success">備份成功</string>
     <string name="backup_fail">備份失敗</string>
     <string name="backup_access_denied">未取得檔案存取權限，操作已取消</string>
+    <string name="backup_delete_confirm">確定刪除備份「%1$s」？此操作不可撤銷。</string>
 
     <!-- Player -->
     <string name="player">播放核心</string>

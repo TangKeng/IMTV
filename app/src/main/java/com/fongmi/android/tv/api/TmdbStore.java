@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -295,13 +296,23 @@ public final class TmdbStore {
         }
     }
 
-    /** 清空全部 TMDB 缓存：索引、背景图、logo 与内存位图引用。 */
+    /**
+     * 清空 TMDB 缓存中的可再生状态，保留剧照 / 海报 / logo 素材与索引。
+     *
+     * <p>历史与收藏卡片按片名经本索引关联剧照，清缓存若把素材一并删掉，这些记录就会失去剧照，
+     * 只能重新联网刮削才能恢复；素材本身受 {@link #MAX_SETS} 约束，不属于失控缓存。
+     * 因此这里只删状态文件（黑名单、冷却、临时文件），并重置内存态；图片与 index.json 原样保留。</p>
+     */
     public static void clear() {
         synchronized (LOCK) {
             generation++;
             File[] files = dir().listFiles();
-            if (files != null) for (File file : files) delete(file);
-            index = new HashMap<>();
+            if (files != null) for (File file : files) {
+                if (isArtwork(file)) continue;
+                delete(file);
+            }
+            // 置 null 而非空 Map：load() 见 index != null 会直接返回，那样磁盘索引虽在却读不回来。
+            index = null;
             synchronized (BITMAPS) {
                 BITMAPS.evictAll();
             }
@@ -309,6 +320,19 @@ public final class TmdbStore {
                 LOGOS.evictAll();
             }
         }
+    }
+
+    /**
+     * 素材文件（索引 + 图片）清缓存时保留，其余（黑名单 / 冷却 / 临时文件）删除。
+     * 图片扩展名与 {@link #ext(String)} 写盘时一致，追加常见格式以防历史遗留文件漏判。
+     */
+    private static boolean isArtwork(File file) {
+        if (file.isDirectory()) return false;
+        String name = file.getName();
+        if (INDEX_NAME.equals(name)) return true;
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")
+                || lower.endsWith(".webp") || lower.endsWith(".gif") || lower.endsWith(".bmp");
     }
 
     private static void delete(File file) {

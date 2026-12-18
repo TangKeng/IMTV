@@ -101,8 +101,11 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         return mController;
     }
 
-    /** 播放中不因换风格重建（会打断解码与进度），新风格在下次进入播放页时生效。 */
-    @Override
+    /**
+     * 播放中不因换风格重建（会打断解码与进度），新风格在下次进入播放页时生效。
+     * 不加 @Override：此钩子只由 mobile 的 BaseActivity 消费，leanback 基类没有该方法的
+     * 声明；加注解会导致 leanback 编译失败（mobile 端的多态调用不受影响）。
+     */
     protected boolean skipThemeRecreate() {
         return true;
     }

@@ -52,6 +52,9 @@ public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Li
     private GuideOverlay guide;
     private String[] size;
     private String[] languages;
+    /** 清缓存与备份都是耗时任务，处理期间屏蔽入口，避免重复点击叠加任务。 */
+    private boolean clearingCache;
+    private boolean backingUp;
 
     public static SettingFragment newInstance() {
         return new SettingFragment();
@@ -266,15 +269,30 @@ public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Li
     }
 
     private void onCache(View view) {
+        if (clearingCache) return;
         new MaterialAlertDialogBuilder(requireActivity())
                 .setMessage(R.string.setting_cache_clear_confirm)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> FileUtil.clearCache(new Callback() {
-                    @Override
-                    public void success() {
-                        setCacheText();
-                    }
-                })).show();
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    clearingCache = true;
+                    view.setEnabled(false);
+                    FileUtil.clearCache(new Callback() {
+                        @Override
+                        public void success() {
+                            if (!isAdded()) return;
+                            clearingCache = false;
+                            view.setEnabled(true);
+                            setCacheText();
+                        }
+
+                        @Override
+                        public void error() {
+                            if (!isAdded()) return;
+                            clearingCache = false;
+                            view.setEnabled(true);
+                        }
+                    });
+                }).show();
     }
 
     private void onCacheManage(View view) {
@@ -282,20 +300,29 @@ public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Li
     }
 
     private void onBackup(View view) {
+        if (backingUp) return;
         PermissionUtil.requestFile(this, allGranted -> {
             // 没拿到存储权限就中止：此前的做法会继续写应用内部目录，卸载即随数据一起消失。
             if (!allGranted) {
                 Notify.show(R.string.backup_access_denied);
                 return;
             }
+            backingUp = true;
+            view.setEnabled(false);
             BackupManager.backup(new Callback() {
                 @Override
                 public void success() {
+                    if (!isAdded()) return;
+                    backingUp = false;
+                    view.setEnabled(true);
                     Notify.show(R.string.backup_success);
                 }
 
                 @Override
                 public void error() {
+                    if (!isAdded()) return;
+                    backingUp = false;
+                    view.setEnabled(true);
                     Notify.show(R.string.backup_fail);
                 }
             });

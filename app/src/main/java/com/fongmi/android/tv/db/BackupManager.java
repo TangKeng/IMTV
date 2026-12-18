@@ -44,9 +44,16 @@ public final class BackupManager {
 
     public static void backup(Callback callback) {
         Task.executeSerial(() -> {
-            boolean success = save();
-            if (success) mirrorAll();
-            post(callback, success);
+            boolean success = false;
+            try {
+                success = save();
+                if (success) mirrorAll();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Unable to backup", e);
+            } finally {
+                // 无论成功、失败还是异常都回调，调用方据此恢复被屏蔽的入口。
+                post(callback, success);
+            }
             if (success) trim();
         });
     }
