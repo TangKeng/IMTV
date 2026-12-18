@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!--
+      注意：界面实际用色已经搬到 styles.xml 的 palette_* 调色板（按主题风格切换），
+      这里的常量只保留给极少数还没有改造成 ?attr/palette_* 的地方与历史兼容使用，
+      新代码请直接用 ?attr/palette_*，不要再引用这里的颜色。
+    -->
     <!-- ============ 纸感片单 · Editorial 主题色板（仅 mobile） ============ -->
     <!-- 暖白纸感底：覆盖 main 的深色 app_background，仅影响 mobile flavor -->
     <color name="app_background">#F1EEE6</color>

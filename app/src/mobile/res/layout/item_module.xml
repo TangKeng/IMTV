@@ -39,7 +39,7 @@
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:visibility="gone"
-            app:tint="@color/paper_vermilion" />
+            app:tint="?attr/palette_accent" />
 
         <com.google.android.material.progressindicator.CircularProgressIndicator
             android:id="@+id/progress"
@@ -50,7 +50,7 @@
             android:indeterminate="true"
             android:saveEnabled="false"
             android:visibility="gone"
-            app:indicatorColor="@color/paper_vermilion"
+            app:indicatorColor="?attr/palette_accent"
             app:indicatorSize="24dp"
             app:trackThickness="2dp"
             app:wavelength="8dp" />

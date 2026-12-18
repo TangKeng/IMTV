@@ -3,7 +3,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <solid android:color="@color/type_chip_normal" />
+    <solid android:color="?attr/palette_chip_normal" />
 
     <corners android:radius="28dp" />
 

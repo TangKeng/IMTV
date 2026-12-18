@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  设置项 / 卡片底色（mobile）：跟随主题风格的 palette_card（浅色风格是淡墨，深色风格是淡白），
+  选中态仍用容器色，保证深底风格下卡片不会黑到看不见。
+-->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:alpha="0.65" android:color="?attr/colorSecondaryContainer" android:state_selected="true" />
-    <item android:alpha="0.15" android:color="@color/black" />
+    <item android:color="?attr/palette_card" />
 </selector>

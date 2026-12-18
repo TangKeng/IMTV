@@ -181,4 +181,12 @@
     <string name="setting_group_general">GENERAL</string>
     <string name="setting_group_about">ABOUT</string>
     <string name="setting_group_data">DATA MANAGEMENT</string>
+
+    <string name="setting_theme_style">Theme style</string>
+    <string name="theme_style_paper">Paper</string>
+    <string name="theme_style_cyber">Cyber</string>
+    <string name="theme_style_digital">Digital</string>
+    <string name="theme_style_art">Art</string>
+    <string name="theme_style_metal">Metal</string>
+    <string name="theme_style_casual">Casual</string>
 </resources>

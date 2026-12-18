@@ -20,6 +20,7 @@ import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.setting.LanguageSetting;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.setting.ThemeStyle;
 import com.fongmi.android.tv.setting.VodGroupSetting;
 import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.ui.activity.CacheManageActivity;
@@ -29,7 +30,7 @@ import com.fongmi.android.tv.ui.custom.GuideOverlay;
 import com.fongmi.android.tv.ui.dialog.DeviceConnectDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerSettingDialog;
 import com.fongmi.android.tv.ui.dialog.RestoreDialog;
-import com.fongmi.android.tv.ui.dialog.ThemeDialog;
+import com.fongmi.android.tv.ui.dialog.ThemeStyleDialog;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -41,7 +42,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SettingFragment extends BaseFragment implements ThemeDialog.Listener, PlayerSettingDialog.Listener {
+public class SettingFragment extends BaseFragment implements ThemeStyleDialog.Listener, PlayerSettingDialog.Listener {
 
     /** 首页在没有点播地址时把用户送到这里，并要求对「点播地址」行做一次引导。 */
     private static boolean pendingGuide;
@@ -61,9 +62,7 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
     }
 
     private String getThemeText() {
-        int color = Setting.getThemeColor();
-        if (color == -1) return getString(R.string.setting_off);
-        return getString(color == 0 ? R.string.setting_auto : R.string.setting_custom);
+        return ThemeStyle.of(Setting.getThemeStyle()).getName(requireContext());
     }
 
     private int getDohIndex() {
@@ -159,9 +158,12 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
         };
     }
 
+    /** 换主题风格：保存后走 THEME 事件，由首页重建活动来应用整套调色板。 */
     @Override
-    public void setTheme(int color) {
-        Setting.putThemeColor(color);
+    public void setThemeStyle(ThemeStyle style) {
+        if (Setting.getThemeStyle() == style.ordinal()) return;
+        Setting.putThemeStyle(style.ordinal());
+        mBinding.themeColorText.setText(getThemeText());
         RefreshEvent.theme();
     }
 
@@ -210,7 +212,7 @@ public class SettingFragment extends BaseFragment implements ThemeDialog.Listene
     }
 
     private void onThemeColor(View view) {
-        ThemeDialog.show(this);
+        ThemeStyleDialog.show(this);
     }
 
     private void onVersion(View view) {

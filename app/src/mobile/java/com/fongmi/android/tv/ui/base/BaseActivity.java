@@ -17,9 +17,8 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.setting.LanguageSetting;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.setting.ThemeStyle;
 import com.fongmi.android.tv.utils.ResUtil;
-import com.google.android.material.color.DynamicColors;
-import com.google.android.material.color.DynamicColorsOptions;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -36,8 +35,8 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        applyThemeStyle();
         enableEdgeToEdge();
-        enableDynamicColor();
         super.onCreate(savedInstanceState);
         setContentView(getBinding().getRoot());
         EventBus.getDefault().register(this);
@@ -101,9 +100,9 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
     }
 
-    private void enableDynamicColor() {
-        int color = Setting.getDynamicColor();
-        if (color != 0) DynamicColors.applyToActivityIfAvailable(this, new DynamicColorsOptions.Builder().setContentBasedSource(color).build());
+    /** 按设置里的主题风格换一整套调色板；必须在 super.onCreate 之前调用才会应用到窗口与布局。 */
+    private void applyThemeStyle() {
+        setTheme(ThemeStyle.of(Setting.getThemeStyle()).getTheme());
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

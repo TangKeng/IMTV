@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.custom;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -14,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.google.android.material.color.MaterialColors;
 
 /**
  * Hero 轮播指示块：正方形、略大于常见圆点，选中项使用朱砂渐变，未选中为半透明白。
@@ -48,9 +50,10 @@ public class HeroDotsView extends View {
         size = ResUtil.dp2px(10);
         gap = ResUtil.dp2px(6);
         radius = ResUtil.dp2px(3);
-        onStart = ResUtil.getColor(R.color.paper_vermilion_light);
-        onCenter = ResUtil.getColor(R.color.paper_vermilion);
-        off = ResUtil.getColor(R.color.hero_dot_off);
+        // 颜色跟随当前主题风格：选中项用强调色渐变，未选中为半透明白
+        onStart = MaterialColors.getColor(context, R.attr.palette_accent_light, Color.WHITE);
+        onCenter = MaterialColors.getColor(context, R.attr.palette_accent, Color.WHITE);
+        off = MaterialColors.getColor(context, R.attr.palette_dot_off, Color.WHITE);
     }
 
     public void setDots(int count, int selected) {

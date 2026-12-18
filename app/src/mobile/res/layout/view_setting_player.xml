@@ -401,7 +401,7 @@
                 android:layout_weight="1"
                 android:drawableStart="@drawable/ic_action_audio"
                 android:drawablePadding="12dp"
-                android:drawableTint="@color/paper_vermilion"
+                android:drawableTint="?attr/palette_accent"
                 android:text="@string/setting_danmaku"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="16sp" />

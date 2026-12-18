@@ -69,6 +69,9 @@ Desktop.ini
 adb-diag/
 adb-diag-*/
 
+# 主题风格设计草案（待确认后再挑资源进 app/src）
+/design/
+
 # 阶段性分析报告
 *-REPORT.md
 

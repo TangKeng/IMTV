@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      主题风格调色板（仅 mobile）。
+      界面里所有颜色一律引用 ?attr/palette_*，每种风格只在 styles.xml 里换这十几个值，
+      就能整站换色，不必再给每个页面单独做配色。
+    -->
+    <attr name="palette_background" format="color" />
+    <attr name="palette_surface" format="color" />
+    <attr name="palette_surface_2" format="color" />
+    <attr name="palette_card" format="color" />
+    <attr name="palette_ink" format="color" />
+    <attr name="palette_ink_soft" format="color" />
+    <attr name="palette_ink_faint" format="color" />
+    <attr name="palette_accent" format="color" />
+    <attr name="palette_accent_dark" format="color" />
+    <attr name="palette_accent_light" format="color" />
+    <attr name="palette_line" format="color" />
+    <attr name="palette_bar_idle" format="color" />
+    <attr name="palette_chip_normal" format="color" />
+    <attr name="palette_dot_off" format="color" />
+</resources>

@@ -36,7 +36,7 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_content"
-                android:textColor="@color/paper_vermilion"
+                android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -59,7 +59,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_action_site"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/vodGroupText"
@@ -97,7 +97,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_control_play_small"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -108,7 +108,7 @@
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_general"
-                android:textColor="@color/paper_vermilion"
+                android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -148,7 +148,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_action_choose"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/sizeText"
@@ -178,7 +178,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_setting_language"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/languageText"
@@ -203,12 +203,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
-                    android:text="@string/setting_theme_color"
+                    android:text="@string/setting_theme_style"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_setting_theme"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/themeColorText"
@@ -217,7 +217,7 @@
                     android:gravity="end"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="16sp"
-                    tools:text="Auto" />
+                    tools:text="纸感" />
 
             </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -238,7 +238,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_setting_doh"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/dohText"
@@ -258,7 +258,7 @@
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_data"
-                android:textColor="@color/paper_vermilion"
+                android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -279,7 +279,7 @@
                     android:textSize="16sp"
                     android:drawableStart="@drawable/ic_setting_incognito"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion" />
+                    android:drawableTint="?attr/palette_accent" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/incognitoText"
@@ -315,7 +315,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_setting_backup"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/restore"
@@ -351,7 +351,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_setting_cache"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/cacheText"
@@ -383,7 +383,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_download_list"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
@@ -401,7 +401,7 @@
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="2dp"
                 android:text="@string/setting_group_about"
-                android:textColor="@color/paper_vermilion"
+                android:textColor="?attr/palette_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -422,7 +422,7 @@
                     android:textSize="16sp" 
                     android:drawableStart="@drawable/ic_action_more"
                     android:drawablePadding="12dp"
-                    android:drawableTint="@color/paper_vermilion"/>
+                    android:drawableTint="?attr/palette_accent"/>
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/versionText"

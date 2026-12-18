@@ -54,16 +54,16 @@ public class Setting {
         Prefers.put("hot", hot);
     }
 
-    public static int getThemeColor() {
-        return Prefers.getInt("theme_color", -1);
+    /**
+     * 主题风格索引（仅 mobile 使用，取值见 ThemeStyle）。
+     * 旧版的「主题色彩」是个自主色，换成风格后由整套调色板代替，故这里不再读 theme_color。
+     */
+    public static int getThemeStyle() {
+        return Math.clamp(Prefers.getInt("theme_style"), 0, 5);
     }
 
-    public static void putThemeColor(int color) {
-        Prefers.put("theme_color", color);
-    }
-
-    public static int getDynamicColor() {
-        return Math.max(getThemeColor(), 0);
+    public static void putThemeStyle(int style) {
+        Prefers.put("theme_style", Math.clamp(style, 0, 5));
     }
 
     public static int getSiteMode() {

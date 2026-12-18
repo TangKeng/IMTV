@@ -4,7 +4,7 @@
     <item android:gravity="bottom">
         <shape android:shape="rectangle">
             <size android:height="1dp" />
-            <solid android:color="@color/paper_line" />
+            <solid android:color="?attr/palette_line" />
         </shape>
     </item>
 </layer-list>

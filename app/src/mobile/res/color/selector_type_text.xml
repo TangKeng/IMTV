@@ -11,10 +11,10 @@
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <item android:color="@color/paper_ink_faint" android:state_enabled="false" />
-    <item android:color="@color/paper_surface" android:state_focused="true" android:state_selected="true" />
-    <item android:color="@color/paper_surface" android:state_hovered="true" android:state_selected="true" />
-    <item android:color="@color/paper_surface" android:state_selected="true" />
-    <item android:color="@color/paper_ink" />
+    <item android:color="?attr/palette_ink_faint" android:state_enabled="false" />
+    <item android:color="?attr/palette_surface" android:state_focused="true" android:state_selected="true" />
+    <item android:color="?attr/palette_surface" android:state_hovered="true" android:state_selected="true" />
+    <item android:color="?attr/palette_surface" android:state_selected="true" />
+    <item android:color="?attr/palette_ink" />
 
 </selector>

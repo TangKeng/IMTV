@@ -2,6 +2,8 @@ package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -24,6 +26,7 @@ import com.fongmi.android.tv.ui.adapter.KeepAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.utils.Notify;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.greenrobot.eventbus.Subscribe;
@@ -122,7 +125,18 @@ public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickLis
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_keep, menu);
+        tintMenuIcons(menu);
         return true;
+    }
+
+    /** 同步 / 删除两个动作图标原本写死白色，改成主题墨色，浅底和深底风格下都能看清。 */
+    private void tintMenuIcons(Menu menu) {
+        int color = MaterialColors.getColor(mBinding.toolbar, R.attr.palette_ink_soft, Color.BLACK);
+        for (int i = 0; i < menu.size(); i++) {
+            Drawable icon = menu.getItem(i).getIcon();
+            // mutate 后再上色，避免把共用的矢量 Drawable 改脏（播放器里的同名图标仍要白色）
+            if (icon != null) icon.mutate().setTint(color);
+        }
     }
 
     @Override

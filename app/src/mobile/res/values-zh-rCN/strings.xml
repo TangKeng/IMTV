@@ -181,4 +181,12 @@
     <string name="setting_group_general">通用</string>
     <string name="setting_group_about">关于</string>
     <string name="setting_group_data">数据管理</string>
+
+    <string name="setting_theme_style">主题风格</string>
+    <string name="theme_style_paper">纸感</string>
+    <string name="theme_style_cyber">赛博</string>
+    <string name="theme_style_digital">数码</string>
+    <string name="theme_style_art">艺术</string>
+    <string name="theme_style_metal">金属</string>
+    <string name="theme_style_casual">休闲</string>
 </resources>

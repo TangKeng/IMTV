@@ -2,6 +2,6 @@
 <!-- 首页品牌栏：朱砂底近方角方块，包裹站点 logo -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/paper_vermilion" />
+    <solid android:color="?attr/palette_accent" />
     <corners android:radius="4dp" />
 </shape>

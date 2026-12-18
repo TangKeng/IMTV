@@ -41,7 +41,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:text="@string/home_hero_tag"
-            android:textColor="@color/paper_vermilion_light"
+            android:textColor="?attr/palette_accent_light"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -90,7 +90,7 @@
         android:text="@string/home_hero_play"
         android:textColor="@color/white"
         android:textSize="12sp"
-        app:backgroundTint="@color/paper_vermilion"
+        app:backgroundTint="?attr/palette_accent"
         app:cornerRadius="2dp"
         app:icon="@drawable/ic_control_play_small"
         app:iconGravity="textStart"
