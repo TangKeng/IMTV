@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 线路芯片与选集芯片同一套样式：默认描边透明底，选中才染主色，方便一眼看出选中项 -->
 <com.google.android.material.textview.MaterialTextView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/text"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/shape_item"
+    android:background="@drawable/shape_accent"
     android:gravity="center"
-    android:textColor="@color/selector_text"
+    android:singleLine="true"
+    android:textColor="@color/selector_control"
     android:textSize="14sp"
     tools:text="泥巴" />

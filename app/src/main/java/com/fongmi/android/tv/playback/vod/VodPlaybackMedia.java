@@ -10,6 +10,7 @@ import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.player.media.MediaItemFactory;
 import com.fongmi.android.tv.setting.DanmakuSetting;
+import com.fongmi.android.tv.utils.EpisodeLabel;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -20,7 +21,9 @@ public final class VodPlaybackMedia {
         String title = history.getVodName();
         String name = episode.getName();
         if (name.equals(title)) name = "";
-        return MediaItemFactory.buildMetadata(title, name, history.getVodPic());
+        // 播放器顶栏副标题只有一行，站点集名常常是「第1季 第03集 1080P 国语中字」这种长串，
+        // 统一按列表的规则压成「第3集」，避免顶栏和系统通知里被省略号吃掉集号。
+        return MediaItemFactory.buildMetadata(title, EpisodeLabel.of("", name), history.getVodPic());
     }
 
     public static void searchDanmaku(Result result, History history, Episode episode, BooleanSupplier isCurrent, Consumer<Danmaku> set, Consumer<Danmaku> add) {

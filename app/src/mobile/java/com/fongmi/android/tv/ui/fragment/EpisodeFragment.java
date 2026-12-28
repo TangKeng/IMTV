@@ -30,10 +30,17 @@ public class EpisodeFragment extends BaseFragment implements EpisodeAdapter.OnCl
         return getArguments().getParcelableArrayList("items");
     }
 
-    public static EpisodeFragment newInstance(int spanCount, List<Episode> items) {
+    /** 整批剧集里短名撞车的标签；弹窗按页切数据，单页看不到重复，所以由弹窗算好带进来。 */
+    private ArrayList<String> getDuplicates() {
+        ArrayList<String> list = getArguments().getStringArrayList("duplicates");
+        return list == null ? new ArrayList<>() : list;
+    }
+
+    public static EpisodeFragment newInstance(int spanCount, List<Episode> items, List<String> duplicates) {
         Bundle args = new Bundle();
         args.putInt("spanCount", spanCount);
         args.putParcelableArrayList("items", new ArrayList<>(items));
+        args.putStringArrayList("duplicates", new ArrayList<>(duplicates));
         EpisodeFragment fragment = new EpisodeFragment();
         fragment.setArguments(args);
         return fragment;
@@ -55,6 +62,7 @@ public class EpisodeFragment extends BaseFragment implements EpisodeAdapter.OnCl
         mBinding.recycler.setItemAnimator(null);
         mBinding.recycler.setLayoutManager(new GridLayoutManager(getContext(), getSpanCount()));
         mBinding.recycler.setAdapter(adapter = new EpisodeAdapter(this, ViewType.GRID, getItems()));
+        adapter.setDuplicates(new java.util.HashSet<>(getDuplicates()));
         mBinding.recycler.scrollToPosition(adapter.getPosition());
     }
 

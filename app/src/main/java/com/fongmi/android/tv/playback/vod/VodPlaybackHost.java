@@ -99,6 +99,13 @@ public interface VodPlaybackHost {
 
     void startPlayback(Result result, boolean useParse, long startPositionMs, MediaMetadata metadata);
 
+    /**
+     * 换线路但用户原本是暂停的：新源已经开始加载，宿主在这里把它停住，声音不要自己出来。
+     * 默认空实现，需要的宿主覆写。
+     */
+    default void pausePlayback() {
+    }
+
     boolean preloadPlayback(Result result, long startPositionMs, MediaMetadata metadata, VodPlayRequest request);
 
     default boolean seekToPreloaded(VodPlayRequest request) {

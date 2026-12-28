@@ -37,6 +37,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
 import androidx.media3.ui.PlayerSeekView;
 import androidx.media3.ui.PlayerView;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.transition.ChangeBounds;
 import androidx.transition.TransitionManager;
@@ -86,6 +87,7 @@ import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
 import com.fongmi.android.tv.ui.adapter.FlagAdapter;
 import com.fongmi.android.tv.ui.adapter.QualityAdapter;
 import com.fongmi.android.tv.ui.adapter.QuickAdapter;
+import com.fongmi.android.tv.ui.adapter.SeasonAdapter;
 import com.fongmi.android.tv.ui.base.ViewType;
 import com.fongmi.android.tv.ui.custom.PinchScaleFeedback;
 import com.fongmi.android.tv.ui.custom.TouchInput;
@@ -108,6 +110,7 @@ import com.fongmi.android.tv.ui.dialog.ReceiveDialog;
 import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
 import com.fongmi.android.tv.utils.Clock;
+import com.fongmi.android.tv.utils.EpisodeSeason;
 import com.fongmi.android.tv.utils.FileChooser;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.ImgUtil;
@@ -122,17 +125,28 @@ import com.github.catvod.utils.UriUtil;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
 public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, PlayerSettingDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener, com.fongmi.android.tv.ui.activity.PlayerDialogHost {
+
+    /** 播放页选集网格：每行 4 列、每页最多 5 行（20 集），超出部分由分页条翻页，不再横滑。 */
+    private static final int EPISODE_COLUMN = 4;
+    private static final int EPISODE_ROW = 5;
+    private static final int EPISODE_PAGE = EPISODE_COLUMN * EPISODE_ROW;
 
     private ActivityVideoBinding mBinding;
     private VideoViewModel mViewModel;
     private VodPlaybackController mVod;
     private FlagAdapter mFlagAdapter;
+    private SeasonAdapter mSeasonAdapter;
     private EpisodeAdapter mEpisodeAdapter;
+    /** 当前线路的全部剧集（季标签行要按它切段，选集列表只铺当前季那一段）。 */
+    private final List<Episode> mEpisodeItems = new ArrayList<>();
+    /** 当前线路按季切出来的分段；为空表示切不开，选集退回整表显示。 */
+    private List<EpisodeSeason.Group> mSeasonGroups = Collections.emptyList();
     private QualityAdapter mQualityAdapter;
     private QuickAdapter mQuickAdapter;
     private ViewGroup.LayoutParams mFrameParams;
@@ -504,11 +518,19 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.flag.setItemAnimator(null);
         mBinding.flag.addItemDecoration(new SpaceItemDecoration(8));
         mBinding.flag.setAdapter(mFlagAdapter = new FlagAdapter(this));
+        mBinding.season.setHasFixedSize(true);
+        mBinding.season.setItemAnimator(null);
+        // 季标签按 TabLayout 的观感排：标签彼此紧邻，间距交给标签自身的左右 12dp 内边距
+        mBinding.season.setAdapter(mSeasonAdapter = new SeasonAdapter(this::onSeasonClick));
         mBinding.quick.setAdapter(mQuickAdapter = new QuickAdapter(this));
-        mBinding.episode.setHasFixedSize(true);
+        // 分页时每页条数会变（末页更少），高度随之变化，不能声明固定尺寸
+        mBinding.episode.setHasFixedSize(false);
         mBinding.episode.setItemAnimator(null);
-        mBinding.episode.addItemDecoration(new SpaceItemDecoration(8));
-        mBinding.episode.setAdapter(mEpisodeAdapter = new EpisodeAdapter(this, ViewType.HORI));
+        mBinding.episode.setLayoutManager(new GridLayoutManager(this, EPISODE_COLUMN));
+        mBinding.episode.setAdapter(mEpisodeAdapter = new EpisodeAdapter(this, ViewType.GRID_POPUP));
+        mEpisodeAdapter.setPageSize(EPISODE_PAGE);
+        mBinding.episodePagePrev.setOnClickListener(view -> changeEpisodePage(-1));
+        mBinding.episodePageNext.setOnClickListener(view -> changeEpisodePage(1));
         mBinding.quality.setHasFixedSize(true);
         mBinding.quality.setItemAnimator(null);
         mBinding.quality.addItemDecoration(new SpaceItemDecoration(8));
@@ -534,13 +556,15 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         float scale = Math.max(1.0f, Math.min(2.6f, height / base));
         int play = (int) (ResUtil.dp2px(56) * scale);
         int side = (int) (ResUtil.dp2px(40) * scale);
+        int sidePad = (int) (ResUtil.dp2px(8) * scale);
         int gap = (int) (ResUtil.dp2px(40) * scale);
         int pad = (int) (ResUtil.dp2px(14) * scale);
         if (play == mCenterPlaySize) return;
         mCenterPlaySize = play;
         setButtonSize(mBinding.control.play, play, play, pad, gap);
-        setButtonSize(mBinding.control.prev, side, side, 0, 0);
-        setButtonSize(mBinding.control.next, side, side, 0, 0);
+        // 上下集按钮是纯图形（无底板），按同比例留出内边距，放大后图形不会顶满点击区
+        setButtonSize(mBinding.control.prev, side, side, sidePad, 0);
+        setButtonSize(mBinding.control.next, side, side, sidePad, 0);
     }
 
     private void setButtonSize(View view, int width, int height, int padding, int margin) {
@@ -687,6 +711,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public boolean isPlayerPlaying() {
         return isPlaybackCurrent() && !isWebPlaybackActive() && player().isPlaying();
+    }
+
+    /** 换线路但原本暂停：新源加载后立刻停住，不让声音自己出来。 */
+    @Override
+    public void pausePlayback() {
+        onPaused();
     }
 
     @Override
@@ -887,14 +917,22 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public void renderEpisodeSelection(Episode item) {
-        notifyItemChanged(mBinding.episode, mEpisodeAdapter);
-        scrollToPosition(mBinding.episode, mEpisodeAdapter.getPosition());
+        // 选了别的季的集：先把季标签切过去，再按下一页逻辑定位
+        syncSeasonWithSelection();
+        // 只刷当前页（最多 20 项）：以前对全部剧集做一次 range 变更，长剧集选中时会明显掉帧
+        int index = mEpisodeAdapter.getPosition();
+        mEpisodeAdapter.setPage(mEpisodeAdapter.getPageOf(index));
+        updateEpisodePage();
+        mBinding.episode.post(() -> {
+            mEpisodeAdapter.notifyItemRangeChanged(0, mEpisodeAdapter.getItemCount());
+            mBinding.episode.scrollToPosition(mEpisodeAdapter.getPagePosition(index));
+        });
     }
 
     @Override
     public void renderReverseEpisodes(List<Episode> items, boolean scroll) {
         setEpisodeAdapter(items);
-        if (scroll) scrollToPosition(mBinding.episode, mEpisodeAdapter.getPosition());
+        if (scroll) scrollEpisodeSelection();
     }
 
     @Override
@@ -1081,10 +1119,93 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.next.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
         mBinding.control.prev.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
         mBinding.reverse.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
-        mBinding.episode.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+        mBinding.episodePanel.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.more.setVisibility(items.size() < 10 ? View.GONE : View.VISIBLE);
         mBinding.episodeCache.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
-        mEpisodeAdapter.addAll(items);
+        mEpisodeItems.clear();
+        mEpisodeItems.addAll(items);
+        mSeasonGroups = EpisodeSeason.split(mEpisodeItems);
+        mSeasonAdapter.addAll(mSeasonGroups);
+        mBinding.season.setVisibility(mSeasonGroups.isEmpty() ? View.GONE : View.VISIBLE);
+        // 默认停在当前选中集所在的那一季；没有选中集（刚打开详情）就从第一季开始
+        int selected = groupOfSelection();
+        mSeasonAdapter.setSelected(selected < 0 ? 0 : selected);
+        applySeasonFilter();
+        scrollEpisodeSelection();
+    }
+
+    /** 当前选中集落在第几段；没有选中集或切不开时返回 -1。 */
+    private int groupOfSelection() {
+        if (mSeasonGroups.isEmpty()) return -1;
+        for (int i = 0; i < mEpisodeItems.size(); i++) {
+            if (!mEpisodeItems.get(i).isSelected()) continue;
+            return EpisodeSeason.groupOf(mSeasonGroups, i);
+        }
+        return -1;
+    }
+
+    /** 季标签点了之后：只把这一季的集铺进选集网格，页码回到第一页。 */
+    private void onSeasonClick(int index) {
+        if (index < 0 || index >= mSeasonGroups.size()) return;
+        mSeasonAdapter.setSelected(index);
+        applySeasonFilter();
+        mEpisodeAdapter.setPage(0);
+        updateEpisodePage();
+        mBinding.episode.scrollToPosition(0);
+    }
+
+    /** 按当前选中的季给选集适配器喂数据；切不开时喂整表。 */
+    private void applySeasonFilter() {
+        if (mSeasonGroups.isEmpty()) {
+            mEpisodeAdapter.setSuffixEnabled(true);
+            mEpisodeAdapter.addAll(mEpisodeItems);
+            return;
+        }
+        // 分季之后同季内集号不会撞车，格子只显示「第N集」，标签行负责区分季
+        mEpisodeAdapter.setSuffixEnabled(false);
+        EpisodeSeason.Group group = mSeasonGroups.get(mSeasonAdapter.getSelected());
+        mEpisodeAdapter.addAll(mEpisodeItems.subList(group.getStart(), group.getEnd()));
+    }
+
+    /** 选中集换到别的季时，把季标签一起跟过去，否则选集里看不到当前集。 */
+    private void syncSeasonWithSelection() {
+        if (mSeasonGroups.isEmpty()) return;
+        int group = groupOfSelection();
+        if (group < 0 || group == mSeasonAdapter.getSelected()) return;
+        mSeasonAdapter.setSelected(group);
+        applySeasonFilter();
+        updateEpisodePage();
+    }
+
+    /** 翻页：切到上一页/下一页，分页条与页首位置一起更新。 */
+    private void changeEpisodePage(int delta) {
+        mEpisodeAdapter.setPage(mEpisodeAdapter.getPage() + delta);
+        updateEpisodePage();
+        mBinding.episode.scrollToPosition(0);
+    }
+
+    /** 分页条只在一页放不下时出现，首末页对应的按钮置灰不可点。 */
+    private void updateEpisodePage() {
+        int pages = mEpisodeAdapter.getPageCount();
+        boolean paged = pages > 1;
+        mBinding.episodePage.setVisibility(paged ? View.VISIBLE : View.GONE);
+        if (!paged) return;
+        mBinding.episodePageText.setText(getString(R.string.play_episode_page, mEpisodeAdapter.getPage() + 1, pages));
+        setPageButton(mBinding.episodePagePrev, mEpisodeAdapter.getPage() > 0);
+        setPageButton(mBinding.episodePageNext, mEpisodeAdapter.getPage() < pages - 1);
+    }
+
+    private void setPageButton(View view, boolean enabled) {
+        view.setEnabled(enabled);
+        view.setAlpha(enabled ? 1f : 0.35f);
+    }
+
+    /** 跳到当前选中集所在页，并在页内滚到该项。 */
+    private void scrollEpisodeSelection() {
+        int index = mEpisodeAdapter.getPosition();
+        mEpisodeAdapter.setPage(mEpisodeAdapter.getPageOf(index));
+        updateEpisodePage();
+        mBinding.episode.post(() -> mBinding.episode.scrollToPosition(mEpisodeAdapter.getPagePosition(index)));
     }
 
     private void setQualityVisible(boolean visible) {
@@ -1099,7 +1220,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void onMore() {
-        EpisodeGridDialog.create().reverse(mHistory.isRevSort()).episodes(mEpisodeAdapter.getItems()).show(this);
+        // 弹窗拿整表：季标签行只管页面上的选集，对话框里用「第N集·第M季」兜底区分
+        EpisodeGridDialog.create().reverse(mHistory.isRevSort()).episodes(mEpisodeItems).show(this);
     }
 
     private void onActor() {
@@ -1340,14 +1462,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void onEpisodes() {
-        EpisodeListDialog.create().episodes(mEpisodeAdapter.getItems()).show(this);
+        EpisodeListDialog.create().episodes(mEpisodeItems).show(this);
     }
 
     private void onCache() {
-        if (mVod == null || mEpisodeAdapter.getItems().isEmpty()) return;
+        if (mVod == null || mEpisodeItems.isEmpty()) return;
         Flag flag = mVod.getSelectedFlag();
         String name = getVodName();
-        CacheEpisodeDialog.create(getVodKey(), flag, mVod.isBuiltin(), name, getVodPic(), mEpisodeAdapter.getItems(), getVodId(), mEpisodeAdapter.getItemCount()).show(this);
+        CacheEpisodeDialog.create(getVodKey(), flag, mVod.isBuiltin(), name, getVodPic(), mEpisodeItems, getVodId(), mEpisodeItems.size()).show(this);
         hideControl();
     }
 
@@ -1399,7 +1521,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mSeekFeedback.clear();
         if (isLand() && !player().isPortrait()) setTransition();
         setRequestedOrientation(PlaybackOrientation.getExitFullscreenOrientation(isPort()));
-        mBinding.episode.postDelayed(() -> mBinding.episode.scrollToPosition(mEpisodeAdapter.getPosition()), 100);
+        mBinding.episode.postDelayed(this::scrollEpisodeSelection, 100);
         mBinding.control.heading.setVisibility(View.INVISIBLE);
         setVideoView(false);
         mInput.resetScale();
@@ -1523,6 +1645,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void setOrient() {
         if (portraitPlayer) return;
+        // 锁定后不再跟随重力/自动旋转，否则进场 2s 后的这次兜底会把锁定方向覆盖掉
+        if (isLock()) return;
         if (isPort() && isAutoRotate()) setRequestedOrientation(PlaybackOrientation.getPortAutoRotateOrientation());
         if (isLand() && isAutoRotate()) setRequestedOrientation(PlaybackOrientation.getLandAutoRotateOrientation());
     }
@@ -1702,6 +1826,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     protected void onTracksChanged() {
         setTrackVisible();
+        updatePiPAutoEnter();
     }
 
     @Override
@@ -1743,6 +1868,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 if (isWebPlaybackActive()) onPlaybackEnded();
                 break;
         }
+        updatePiPAutoEnter();
     }
 
     @Override
@@ -1794,6 +1920,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     protected void onSizeChanged(VideoSize size) {
         changeHeight(size);
         checkOrientation(size);
+        updatePiPAutoEnter();
     }
 
     @Override
@@ -1828,6 +1955,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void checkOrientation(VideoSize size) {
         if (portraitPlayer) return;
+        // 锁定期间不允许任何"自动适配"改方向，否则一次视频尺寸回调就会把锁定的横屏拽回竖屏
+        if (isLock()) return;
         if (isFullscreen() && !isRotate() && size.height > size.width) {
             setRequestedOrientation(PlaybackOrientation.getPortraitVideoSizeOrientation());
             setRotate(true);
@@ -2034,13 +2163,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public void onFlingUp() {
-        if (mEpisodeAdapter.getItemCount() == 1) onRefresh();
+        if (mEpisodeAdapter.getTotalCount() == 1) onRefresh();
         else mVod.nextEpisode(true);
     }
 
     @Override
     public void onFlingDown() {
-        if (mEpisodeAdapter.getItemCount() == 1) onRefresh();
+        if (mEpisodeAdapter.getTotalCount() == 1) onRefresh();
         else mVod.prevEpisode(true);
     }
 
@@ -2109,10 +2238,27 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
         if (isRedirect()) return;
-        if (isLock()) App.post(this::onLock, 500);
+        // 先按当前设置与播放状态同步一次自动进入开关，避免设置刚改过还在用旧值
+        updatePiPAutoEnter();
         if (service() == null) return;
+        // Android 12+ 已把自动进入交给系统，这里再调一次会打断系统转场
+        if (mPiP.isAutoEnter()) return;
         if (hasWebMediaTarget()) mPiP.enter(this, getWebVideoWidth(), getWebVideoHeight());
-        else if (!isWebPlaybackActive() && player().haveTrack(C.TRACK_TYPE_VIDEO)) mPiP.enter(this, player().getVideoWidth(), player().getVideoHeight());
+        else if (!isWebPlaybackActive() && !isAudioOnly() && !isIdle()) mPiP.enter(this, player().getVideoWidth(), player().getVideoHeight());
+    }
+
+    /**
+     * 媒体就绪时打开系统级「离开自动进入画中画」（Android 12+）。这样进入与否不取决于
+     * onUserLeaveHint 那一帧读到的轨道/尺寸状态，离开途中切集、缓冲中离开都不会整次丢掉。
+     */
+    private void updatePiPAutoEnter() {
+        if (mPiP == null) return;
+        if (PiP.noPiP() || isInPictureInPictureMode()) {
+            mPiP.setAutoEnter(this, false);
+            return;
+        }
+        boolean ready = service() != null && !isAudioOnly() && !isIdle() && !isWebPlaybackActive();
+        mPiP.setAutoEnter(this, ready && PlayerSetting.isBackgroundPiP());
     }
 
     @Override
@@ -2124,6 +2270,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void onEnterPictureInPicture() {
+        mPiP.setAutoEnter(this, false);
         if (!isFullscreen()) setVideoView(true);
         dismissDialogs();
         hideControl();
@@ -2133,7 +2280,13 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     private void onExitPictureInPicture() {
         if (!isFullscreen()) setVideoView(false);
         syncDanmakuEnabled();
-        if (isStop()) finish();
+        if (isStop()) {
+            finish();
+            return;
+        }
+        // 锁定里的方向请求会打断画中画转场，所以不在离开时解锁；回到播放页再解锁，恢复重力跟随
+        if (isLock()) App.post(this::onLock, 200);
+        updatePiPAutoEnter();
     }
 
     @Override
@@ -2142,7 +2295,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         if (isWebPlaybackActive()) return;
         if (portraitPlayer) return;
         if (isAutoRotate() && isPort() && newConfig.orientation == Configuration.ORIENTATION_PORTRAIT && !isRotate() && !isLock()) exitFullscreen();
-        if (isAutoRotate() && isPort() && newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) enterFullscreen();
+        if (isAutoRotate() && isPort() && newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE && !isLock()) enterFullscreen();
         if (isFullscreen()) Util.hideSystemUI(this);
     }
 
@@ -2158,6 +2311,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mClock.stop().start();
         setAudioOnly(false);
         setStop(false);
+        updatePiPAutoEnter();
     }
 
     @Override

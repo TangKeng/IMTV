@@ -411,6 +411,14 @@ public final class VodDownload {
         return bytes;
     }
 
+    /** 下载速率的统一文案：B/s、KB/s、MB/s 三档，列表与队列行共用一套写法。 */
+    public static String formatSpeed(long bytesPerSecond) {
+        if (bytesPerSecond <= 0) return "0 KB/s";
+        if (bytesPerSecond < 1024) return bytesPerSecond + " B/s";
+        if (bytesPerSecond < 1024L * 1024) return String.format(java.util.Locale.getDefault(), "%.1f KB/s", bytesPerSecond / 1024.0);
+        return String.format(java.util.Locale.getDefault(), "%.1f MB/s", bytesPerSecond / (1024.0 * 1024.0));
+    }
+
     /**
      * 下载项分组：以「站点源 + 剧名」为 ID，把同剧各集聚合到一起。
      */

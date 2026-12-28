@@ -175,7 +175,6 @@ dependencies {
     leanbackImplementation libs.compose.ui
     leanbackImplementation libs.compose.foundation
     leanbackImplementation libs.compose.runtime
-    mobileImplementation libs.biometric
     // 二维码扫码：leanback 的地址配置 / TMDB 输入弹窗与 mobile 的扫码页共用
     implementation libs.zxing.android.embedded
     annotationProcessor libs.room.compiler

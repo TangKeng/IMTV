@@ -75,6 +75,9 @@ adb-diag-*/
 # 阶段性分析报告
 *-REPORT.md
 
+# 构建日志统一落在这里（scripts/build.ps1 输出），不要散在项目根目录
+/build-logs/
+
 # 诊断上报已移除，保留忽略以防历史产物误提交
 diag/
 .workbuddy

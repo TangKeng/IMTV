@@ -6,6 +6,7 @@ import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.databinding.AdapterEpisodeGridBinding;
 import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
 import com.fongmi.android.tv.ui.base.BaseEpisodeHolder;
+import com.fongmi.android.tv.utils.EpisodeLabel;
 
 public class EpisodeGridHolder extends BaseEpisodeHolder {
 
@@ -20,8 +21,13 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
 
     @Override
     public void initView(Episode item) {
+        initView(item, false);
+    }
+
+    @Override
+    public void initView(Episode item, boolean distinct) {
         binding.text.setSelected(item.isSelected());
-        binding.text.setText(item.getDesc().concat(item.getName()));
+        binding.text.setText(EpisodeLabel.of(item, distinct));
         binding.text.setOnClickListener(v -> listener.onItemClick(item));
     }
 }

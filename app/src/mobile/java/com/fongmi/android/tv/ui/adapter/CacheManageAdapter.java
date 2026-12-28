@@ -35,6 +35,9 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
     private final Listener listener;
     private final List<VodDownload.Group> items = new ArrayList<>();
     private boolean showCompleted = true;
+    /** 下载中标签页：全部队列合计的实时速率与参与下载的队列数。 */
+    private long totalSpeed;
+    private int activeCount;
     /** 当前左滑打开的剧组 id（按 id 而非位置，避免每秒刷新导致打开态错位/丢失）。 */
     private String openGroupId = "";
 
@@ -42,9 +45,15 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
         this.listener = listener;
     }
 
-    /** 按标签页筛选：已下载 / 下载中。 */
+    /** 按标签页筛选：已下载 / 下载中；总速率只在下载中标签页展示。 */
     public void setGroups(List<VodDownload.Group> groups, boolean showCompleted) {
+        setGroups(groups, showCompleted, 0, 0);
+    }
+
+    public void setGroups(List<VodDownload.Group> groups, boolean showCompleted, long totalSpeed, int activeCount) {
         this.showCompleted = showCompleted;
+        this.totalSpeed = totalSpeed;
+        this.activeCount = activeCount;
         items.clear();
         for (VodDownload.Group group : groups) {
             boolean include = showCompleted ? group.doneCount() > 0 : group.ongoingCount() > 0;
@@ -87,6 +96,10 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
             String name = group.title.isEmpty() ? App.get().getString(R.string.download_episodes_total, group.episodeTotal()) : group.title;
             binding.name.setText(name);
             binding.summary.setText(summary(group, completedTab));
+            // 总速率挂在「已下载 X/Y」下面一行，只在下载中标签页、且有正在下载的队列时出现
+            boolean showSpeed = !completedTab && activeCount > 0;
+            binding.speed.setVisibility(showSpeed ? View.VISIBLE : View.GONE);
+            if (showSpeed) binding.speed.setText(App.get().getString(R.string.download_total_speed, VodDownload.formatSpeed(totalSpeed), activeCount));
             ImgUtil.load(name, group.pic, binding.image);
             // 已下载页用「查看」icon 只看完成项；下载中页保留「管理」文字按钮。
             binding.manage.setVisibility(completedTab ? View.GONE : View.VISIBLE);

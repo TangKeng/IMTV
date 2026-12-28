@@ -112,8 +112,12 @@ public class VodPlaybackState {
 
     Episode getEpisode() {
         Flag flag = getFlag();
+        List<Episode> episodes = flag.getEpisodes();
+        // 以集条目自身的 selected 标记为准：倒序、解析后对象被替换时列表下标都会漂移，
+        // 只有对象标记始终跟着用户点的那一集；标记缺失时才退回下标
+        for (Episode episode : episodes) if (episode.isSelected()) return episode;
         int position = flag.getPosition();
-        return flag.getEpisodes().get(position >= 0 && position < flag.getEpisodes().size() ? position : 0);
+        return episodes.get(position >= 0 && position < episodes.size() ? position : 0);
     }
 
     boolean hasEpisode() {

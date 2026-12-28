@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.playback.vod;
 
+import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaMetadata;
 
@@ -42,6 +43,8 @@ public class VodPlaybackController {
     private boolean manualEndingTriggered;
     /** 详情恢复期间是否抑制自动起播；只在 restoreDetail() 调用栈内为 true，不影响用户后续手动选集。 */
     private boolean autoPlayGate;
+    /** 换线路后要不要保持「用户原本的暂停」：为 true 时新源起播后立刻暂停。 */
+    private boolean keepPaused;
     /** 被抑制的自动起播请求，待用户点击剧照层后由 playDeferred() 真正发起。 */
     private VodPlayRequest deferredRequest;
 
@@ -59,6 +62,7 @@ public class VodPlaybackController {
         preloader.clear();
         state.reset();
         clearSkipState();
+        keepPaused = false;
         clearDeferred();
     }
 
@@ -282,6 +286,9 @@ public class VodPlaybackController {
         MediaMetadata metadata = publishPlaybackMetadata(episode);
         host.setPlaybackEnding(state.getHistory() == null ? 0 : state.getHistory().getEnding());
         host.startPlayback(result, state.isUseParse(), startPositionMs, metadata);
+        if (!keepPaused) return;
+        keepPaused = false;
+        host.pausePlayback();
     }
 
     public void onSearchResult(Result result) {
@@ -296,9 +303,24 @@ public class VodPlaybackController {
         if (!state.hasFlags()) return;
         Flag selected = resolveFlag(item);
         if (!force && selected.isSelected()) return;
+        /*
+         * 切线路只是「换一条源」，不该替用户按下播放键：
+         * ① 详情页还没起播（没有选中集）时，只把线路与选集列表换过去，别自己播；
+         * ② 用户本来是暂停的，换完线路继续停在暂停位，不要把声音放出来。
+         * 只有「正在播放」或历史恢复（force）这两种情况才无缝续播。
+         */
+        boolean active = force || hasSelectedEpisode();
+        boolean resume = force || host.isPlayerPlaying();
         preloader.clear();
         bindFlag(selected);
-        seamless(selected);
+        seamless(selected, active, resume);
+    }
+
+    /** 当前线路里是否已经有被选中的集（有 = 用户已经起播过，换线路要接上同一集）。 */
+    private boolean hasSelectedEpisode() {
+        if (!state.hasEpisode()) return false;
+        Episode episode = state.getEpisode();
+        return episode != null && episode.isSelected();
     }
 
     private void bindFlag(Flag selected) {
@@ -315,7 +337,12 @@ public class VodPlaybackController {
         if (preloader.seek(item)) return;
         saveCurrentHistory();
         Flag selected = state.getFlag();
-        for (Flag flag : state.getFlags()) flag.toggle(flag == selected, item);
+        // 先清掉其它线路的选中标记，最后再标用户点的这一条：线路之间可能共用一个集列表，
+        // 反过来的话后清的那次会把刚标好的选中态抹掉
+        for (Flag flag : state.getFlags()) if (flag != selected) flag.toggle(false, item);
+        selected.toggle(true, item);
+        // 条目已经不在当前线路里（解析后集条目被换成新对象）就不要拿下标瞎播，只留页面状态
+        if (!item.isSelected()) return;
         historyPolicy.updateEpisode(state.getHistory(), selected, item, explicit);
         host.renderEpisodeSelection(item);
         playEpisode(item);
@@ -346,7 +373,7 @@ public class VodPlaybackController {
         VodPlaybackState.PreloadEntry preload = preloader.consume(item);
         host.stopPlaybackForRefresh();
         if (preload == null) {
-            requestSelectedEpisode();
+            requestSelectedEpisode(item);
             return;
         }
         applyPlaybackResult(preload.result(), preload.request());
@@ -412,6 +439,7 @@ public class VodPlaybackController {
 
     public void playbackError(String msg) {
         preloader.clear();
+        keepPaused = false;
         if (isResolvedPlayback()) cancelResolvedPlayback();
         host.resetPlaybackForError(msg);
         fallbackPolicy.playbackError();
@@ -470,7 +498,19 @@ public class VodPlaybackController {
     }
 
     private void requestSelectedEpisode() {
+        requestSelectedEpisode(null);
+    }
+
+    /**
+     * 有明确点选的那一集时直接播它，不要再用线路里的下标去取集：
+     * 倒序、解析后集条目被替换都会让下标和用户点的那一集错位。
+     */
+    private void requestSelectedEpisode(@Nullable Episode explicit) {
         History history = state.getHistory();
+        if (explicit != null) {
+            requestPlayer(state.getFlag(), explicit, C.TIME_UNSET);
+            return;
+        }
         if (state.hasFlags() && history != null && SourceUrl.isResolved(history.getEpisodeUrl())) requestSavedEpisode(history);
         else if (state.hasEpisode()) requestPlayer(state.getFlag(), state.getEpisode(), C.TIME_UNSET);
     }
@@ -808,11 +848,18 @@ public class VodPlaybackController {
         return metadata;
     }
 
-    private void seamless(Flag flag) {
+    /**
+     * 换线路后接上同一集。
+     *
+     * @param load  是否要把同一集加载到新线路上；详情页还没起播时为 false，只换列表不动播放器。
+     * @param resume 加载后是否自动起播；用户原本暂停时为 false，加载完保持暂停。
+     */
+    private void seamless(Flag flag, boolean load, boolean resume) {
         History history = state.getHistory();
         Episode episode = findHistoryEpisode(flag, history);
         host.renderQualityVisible(episode != null && episode.isSelected() && state.getQuality().getUrl().isMulti());
-        if (episode == null || episode.isSelected()) return;
+        if (episode == null || episode.isSelected() || !load) return;
+        keepPaused = !resume;
         history.setVodRemarks(episode.getName());
         selectEpisode(episode);
     }

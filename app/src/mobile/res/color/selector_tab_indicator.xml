@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 标签下划线：对应 TabLayout 的 tabIndicator（tabIndicatorFullWidth=false，只压字宽）；
+     未选中时透明，不留底色，保证和下载管理页标签完全一致。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/colorPrimary" android:state_selected="true" />
+    <item android:color="#00000000" />
+</selector>

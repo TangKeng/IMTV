@@ -137,9 +137,13 @@
     <string name="download_state_paused">Paused</string>
     <string name="download_state_failed">Failed - tap start to retry</string>
     <string name="download_view">View downloaded</string>
+        <string name="download_total_speed">Total %1$s · %2$d queues</string>
     <string name="download_episodes_progress">%1$d/%2$d downloaded</string>
     <string name="setting_cache_clear_confirm">Clear app cache? Temporary files will be removed.</string>
     <string name="episode_range">%1$d-%2$d</string>
+    <string name="play_episode_page">Page %1$d/%2$d</string>
+    <string name="play_episode_prev">Previous page</string>
+    <string name="play_episode_next">Next page</string>
 
     <string name="vod_group_title">VOD Address Groups</string>
     <string name="vod_group_entry">VOD Address</string>

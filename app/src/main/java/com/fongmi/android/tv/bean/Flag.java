@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.impl.Diffable;
+import com.fongmi.android.tv.utils.SourceUrl;
 import com.fongmi.android.tv.utils.Util;
 import com.github.catvod.utils.Trans;
 import com.google.gson.annotations.SerializedName;
@@ -108,8 +109,29 @@ public class Flag implements Parcelable, Diffable<Flag> {
     }
 
     private void setSelected(Episode episode) {
-        setPosition(getEpisodes().indexOf(episode));
-        for (int i = 0; i < getEpisodes().size(); i++) getEpisodes().get(i).setSelected(i == getPosition());
+        int position = indexOfSame(episode);
+        if (position < 0) return;
+        setPosition(position);
+        for (int i = 0; i < getEpisodes().size(); i++) getEpisodes().get(i).setSelected(i == position);
+    }
+
+    /**
+     * 在列表里找出「用户点的这一条」的下标。
+     * 先按对象引用，再按 equals（名字 + url），最后按原始 url —— 解析后集条目会被换成新对象、
+     * url 也被改写成真实地址，这时候只有原始 url 还对得上；三个都找不到就当这一条不在本线路。
+     */
+    private int indexOfSame(Episode episode) {
+        List<Episode> items = getEpisodes();
+        for (int i = 0; i < items.size(); i++) if (items.get(i) == episode) return i;
+        int index = items.indexOf(episode);
+        if (index >= 0) return index;
+        String origin = SourceUrl.original(episode.getUrl());
+        if (origin.isEmpty()) return -1;
+        for (int i = 0; i < items.size(); i++) {
+            String url = items.get(i).getUrl();
+            if (!url.isEmpty() && SourceUrl.original(url).equals(origin)) return i;
+        }
+        return -1;
     }
 
     public int getPosition() {

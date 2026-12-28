@@ -40,6 +40,10 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
     private ActivityCacheManageBinding mBinding;
     private CacheManageAdapter mAdapter;
     private boolean showCompleted = true;
+    /** 总速率采样：上一次采样的字节数与时间点。 */
+    private long sampleBytes = -1;
+    private long sampleTime;
+    private long totalSpeed;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override
@@ -121,9 +125,36 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
 
     private void refresh() {
         List<Download> downloads = VodDownload.get().getAllLive();
-        mAdapter.setGroups(VodDownload.group(downloads), showCompleted);
+        mAdapter.setGroups(VodDownload.group(downloads), showCompleted, sampleSpeed(downloads), activeCount(downloads));
         mBinding.empty.setVisibility(mAdapter.isEmpty() ? View.VISIBLE : View.GONE);
         updateSize();
+    }
+
+    /**
+     * 全部队列合计的实时速率。DownloadManager 只在状态变化时给回调，进度帧并不均匀，
+     * 所以按自己的采样间隔算字节增量；间隔太短（<400ms）直接沿用上一次的结果，避免抖动。
+     */
+    private long sampleSpeed(List<Download> downloads) {
+        long bytes = 0;
+        for (Download item : downloads) if (item.state == Download.STATE_DOWNLOADING) bytes += Math.max(0, item.getBytesDownloaded());
+        long now = System.currentTimeMillis();
+        if (sampleBytes < 0) {
+            sampleBytes = bytes;
+            sampleTime = now;
+            return 0;
+        }
+        long elapsed = now - sampleTime;
+        if (elapsed < 400) return totalSpeed;
+        if (elapsed > 0) totalSpeed = Math.max(0, (bytes - sampleBytes) * 1000L / elapsed);
+        sampleBytes = bytes;
+        sampleTime = now;
+        return totalSpeed;
+    }
+
+    private int activeCount(List<Download> downloads) {
+        int count = 0;
+        for (Download item : downloads) if (item.state == Download.STATE_DOWNLOADING) count++;
+        return count;
     }
 
     private void updateSize() {

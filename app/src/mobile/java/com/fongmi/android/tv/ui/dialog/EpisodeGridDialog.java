@@ -15,11 +15,13 @@ import com.fongmi.android.tv.databinding.DialogEpisodeGridBinding;
 import com.fongmi.android.tv.setting.PlayerSetting;
 import com.fongmi.android.tv.ui.adapter.EpisodeAdapter;
 import com.fongmi.android.tv.ui.fragment.EpisodeFragment;
+import com.fongmi.android.tv.utils.EpisodeLabel;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.tabs.TabLayoutMediator;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class EpisodeGridDialog extends BaseBottomSheetDialog {
 
@@ -29,6 +31,8 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
     private boolean reverse;
     private int spanCount;
     private int itemCount;
+    /** 整批剧集的撞车标签，算一次，各页共用。 */
+    private Set<String> duplicates;
 
     public EpisodeGridDialog() {
         this.titles = new ArrayList<>();
@@ -75,11 +79,17 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
     }
 
     private void setSpanCount() {
-        int avg = (int) Math.ceil(episodes.stream().mapToInt(e -> e.getName().length()).average().orElse(0));
-        // 侧滑面板比底部弹层窄，片名再长也保留两列（产品要求：一行至少两列）。
-        if (avg >= 8) spanCount = 2;
-        else if (avg >= 4) spanCount = 3;
-        else if (avg >= 2) spanCount = 4;
+        // 短名撞车（国语第1集 / 粤语第1集 / 第1集·第1季）时会带「·国语」这类后缀，列数得按带后缀的字数算
+        duplicates = EpisodeLabel.duplicates(episodes);
+        float avg = (float) episodes.stream().mapToInt(e -> EpisodeLabel.of(e, duplicates.contains(EpisodeLabel.of(e))).length()).average().orElse(0);
+        if (duplicates.isEmpty()) {
+            if (avg >= 8) spanCount = 2;
+            else if (avg >= 4) spanCount = 3;
+            else if (avg >= 2) spanCount = 4;
+        } else {
+            // 有后缀时窄格一定被截成「第10集·第…」，直接压到两列，保证「第1集·第1季」完整显示
+            spanCount = 2;
+        }
         // 「播放设置 - 剧集列表列数」是下限，自动算出的列数不够时按设置值补足
         spanCount = Math.max(spanCount, PlayerSetting.getEpisodeColumn());
         itemCount = spanCount * (ResUtil.isLand(requireActivity()) ? 5 : 10);
@@ -114,7 +124,8 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
         @NonNull
         @Override
         public Fragment createFragment(int position) {
-            return EpisodeFragment.newInstance(spanCount, episodes.subList(position * itemCount, Math.min(position * itemCount + itemCount, episodes.size())));
+            List<Episode> page = episodes.subList(position * itemCount, Math.min(position * itemCount + itemCount, episodes.size()));
+            return EpisodeFragment.newInstance(spanCount, page, new ArrayList<>(duplicates));
         }
 
         @Override

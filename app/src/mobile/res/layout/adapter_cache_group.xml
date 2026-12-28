@@ -80,6 +80,20 @@
                 android:textSize="13sp"
                 tools:text="已下载 136 集 · 385.7 MB" />
 
+            <!-- 下载中标签页：所有队列合计的实时速率 -->
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/speed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="总速率 2.1 MB/s · 3 个队列"
+                tools:visibility="visible" />
+
         </androidx.appcompat.widget.LinearLayoutCompat>
 
         <com.google.android.material.button.MaterialButton

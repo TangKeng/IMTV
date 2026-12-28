@@ -27,6 +27,7 @@ import com.fongmi.android.tv.databinding.DialogDownloadManageBinding;
 import com.fongmi.android.tv.download.VodDownload;
 import com.fongmi.android.tv.download.VodDownloadResolver;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
+import com.fongmi.android.tv.utils.EpisodeLabel;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -38,7 +39,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -53,6 +53,8 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
     /** 仅已完成模式：已下载页「查看」入口，只看完成项，不提供暂停/继续下载等未完成操作。 */
     private boolean completedOnly;
     private final Set<String> selected = new HashSet<>();
+    /** 本剧里短名撞车的集标签（国语第1集 / 粤语第1集），命中时补「·国语」这类后缀。 */
+    private Set<String> episodeDuplicates = Collections.emptySet();
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -232,6 +234,12 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
         }
         group.items.clear();
         group.items.addAll(matched);
+        List<String> names = new ArrayList<>();
+        for (Download download : matched) {
+            VodDownload.Meta meta = VodDownload.meta(download.request.data);
+            if (!meta.episodeName.isEmpty()) names.add(meta.episodeName);
+        }
+        episodeDuplicates = EpisodeLabel.duplicatesOfNames(names);
         binding.stats.setText(getString(R.string.download_episodes_total, group.episodeTotal()) + "  |  "
                 + getString(R.string.download_episodes_done, group.doneCount()));
         adapter.notifyDataSetChanged();
@@ -257,13 +265,6 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
         }
     }
 
-    private static String formatSpeed(long bytesPerSecond) {
-        if (bytesPerSecond <= 0) return "0 KB/s";
-        if (bytesPerSecond < 1024) return bytesPerSecond + " B/s";
-        if (bytesPerSecond < 1024L * 1024) return String.format(Locale.getDefault(), "%.1f KB/s", bytesPerSecond / 1024.0);
-        return String.format(Locale.getDefault(), "%.1f MB/s", bytesPerSecond / (1024.0 * 1024.0));
-    }
-
     private class Adapter extends RecyclerView.Adapter<Adapter.Holder> {
 
         private final Map<String, Sample> samples = new HashMap<>();
@@ -282,7 +283,11 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
             Download live = VodDownload.get().findLive(snapshot.request.id);
             final Download item = live != null ? live : snapshot;
             VodDownload.Meta meta = VodDownload.meta(item.request.data);
-            String name = meta.episodeName.isEmpty() ? group.title : meta.episodeName;
+            // 队列行只有半屏宽，长集名会被省略号吃掉集号：展示用短标签，删除确认仍用完整集名。
+            String fullName = meta.episodeName.isEmpty() ? group.title : meta.episodeName;
+            String shortName = meta.episodeName.isEmpty() ? group.title : EpisodeLabel.of("", meta.episodeName);
+            String name = meta.episodeName.isEmpty() ? group.title
+                    : EpisodeLabel.of("", meta.episodeName, episodeDuplicates.contains(shortName));
             boolean done = item.state == Download.STATE_COMPLETED;
             // setStopReason 后 state 未必立刻变 STOPPED，用 stopReason 判断才能真正即时联动。
             boolean play = item.stopReason != 0 || item.state == Download.STATE_STOPPED || item.state == Download.STATE_FAILED;
@@ -296,7 +301,7 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
             else if (item.state == Download.STATE_FAILED) holder.speed.setText(R.string.download_state_failed);
             else if (item.stopReason != 0 || item.state == Download.STATE_STOPPED) holder.speed.setText(R.string.download_state_paused);
             else if (item.state == Download.STATE_QUEUED) holder.speed.setText(R.string.download_state_queued);
-            else holder.speed.setText(formatSpeed(speed(item)));
+            else holder.speed.setText(VodDownload.formatSpeed(speed(item)));
 
             holder.toggle.setImageResource(play ? R.drawable.ic_download_play : R.drawable.ic_download_pause);
             holder.toggle.setContentDescription(getString(play ? R.string.download_resume : R.string.download_pause));
@@ -304,7 +309,7 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
             holder.itemView.setAlpha(editing && selected.contains(item.request.id) ? 0.6f : 1f);
 
             holder.toggle.setOnClickListener(v -> toggleDownload(item));
-            holder.delete.setOnClickListener(v -> confirmDeleteOne(item, name));
+            holder.delete.setOnClickListener(v -> confirmDeleteOne(item, fullName));
             holder.itemView.setOnClickListener(v -> {
                 if (editing) {
                     if (selected.contains(item.request.id)) selected.remove(item.request.id);
