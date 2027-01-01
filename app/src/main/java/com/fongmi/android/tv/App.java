@@ -24,6 +24,7 @@ import com.fongmi.android.tv.utils.Disclaimer;
 import com.fongmi.android.tv.utils.NoticePolicy;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.RuntimeInstaller;
+import com.fongmi.android.tv.utils.SpiderGuard;
 import com.fongmi.android.tv.utils.ToastGuard;
 import com.github.catvod.Runtime;
 import com.github.catvod.utils.RuntimeModule;
@@ -98,6 +99,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
     public void onCreate() {
         super.onCreate();
         ColdTrace.mark("app.onCreate.start");
+        // 上次进程若死在某个解析器的原生段，这里把它转成黑名单，避免同一个点播地址反复闪退
+        SpiderGuard.restore();
         initRuntime();
         ColdTrace.mark("app.initRuntime.end");
         // 站源本地代理会直连系统 Toast，应用内提示出口拦不到；在框架层入队前补一层判定

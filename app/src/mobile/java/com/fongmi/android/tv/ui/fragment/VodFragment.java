@@ -106,8 +106,13 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         if (mBinding != null) outState.putInt(STATE_CATEGORY, mBinding.pager.getCurrentItem());
     }
 
+    /** 当前分类页；分类页还没建（换配置后先置空再重建的那一小段）时返回 null，调用方需自行判空。 */
     private FolderFragment getFragment() {
-        return (FolderFragment) mBinding.pager.getAdapter().instantiateItem(mBinding.pager, mBinding.pager.getCurrentItem());
+        if (mBinding.pager.getAdapter() == null || mBinding.pager.getAdapter().getCount() == 0) return null;
+        int position = mBinding.pager.getCurrentItem();
+        if (position < 0 || position >= mBinding.pager.getAdapter().getCount()) return null;
+        Object item = mBinding.pager.getAdapter().instantiateItem(mBinding.pager, position);
+        return item instanceof FolderFragment fragment ? fragment : null;
     }
 
     private Site getHome() {
@@ -189,7 +194,8 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         }
         restoreCategory();
         // 「推荐」页可能在建页时还没拿到父级结果（先建页后到数据），这里用最新结果重铺一次
-        if (mBinding.pager.getAdapter() != null && mBinding.pager.getAdapter().getCount() > 0) getFragment().refreshHome();
+        FolderFragment fragment = getFragment();
+        if (fragment != null) fragment.refreshHome();
         if (mBinding.pager.getCurrentItem() == 0) setHeroOrHide(result);
         setFabVisible(mBinding.pager.getCurrentItem());
         hideProgress();
@@ -198,7 +204,7 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
 
     /** 重建后回到原来的分类；数据里的分类数量可能变化，越界时退回第 0 个。 */
     private void restoreCategory() {
-        if (restorePosition <= 0) return;
+        if (restorePosition <= 0 || mBinding.pager.getAdapter() == null) return;
         int position = Math.min(restorePosition, mBinding.pager.getAdapter().getCount() - 1);
         restorePosition = -1;
         if (position <= 0) return;
@@ -229,6 +235,9 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
             items.add(item);
         }
         if (items.isEmpty()) return false;
+        // 无限循环时页位置在十亿量级，条目降到 1 条会让计数从 MAX_VALUE 掉到 1：先回到第 0 页再换数据，
+        // 否则 ViewPager2 会拿旧位置去取条目，直接越界崩溃。
+        if (mHeroAdapter.isLoop() && items.size() <= 1) mBinding.heroPager.setCurrentItem(0, false);
         mHeroAdapter.setItems(items);
         mBinding.hero.setVisibility(View.VISIBLE);
         // 无限循环：落到中段对齐第 1 部，左右都能继续滑，不会在首尾撞墙
@@ -244,6 +253,8 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     /** 首屏数据：有片单就展示 Hero，确实空的时候才收起。 */
     private void setHeroOrHide(Result result) {
         if (setHero(result)) return;
+        // 同 setHero：循环态下把位置收回 0，再让条目清空，避免计数从 MAX_VALUE 直接归零。
+        if (mHeroAdapter.isLoop()) mBinding.heroPager.setCurrentItem(0, false);
         mHeroAdapter.setItems(Collections.emptyList());
         mBinding.hero.setVisibility(View.GONE);
     }
@@ -270,7 +281,8 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     }
 
     private void setFabVisible(int position) {
-        if (mAdapter.getItemCount() == 0) {
+        int count = mAdapter.getItemCount();
+        if (count == 0 || position < 0 || position >= count) {
             mBinding.top.setVisibility(View.INVISIBLE);
             mBinding.filter.setVisibility(View.GONE);
         } else if (!mAdapter.get(position).getFilters().isEmpty()) {
@@ -289,7 +301,8 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     }
 
     private void onTop(View view) {
-        getFragment().scrollToTop();
+        FolderFragment fragment = getFragment();
+        if (fragment != null) fragment.scrollToTop();
         mBinding.top.setVisibility(View.INVISIBLE);
         if (mBinding.filter.getVisibility() == View.INVISIBLE) mBinding.filter.show();
     }
@@ -374,7 +387,8 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     }
 
     private void onFilter(View view) {
-        if (mAdapter.getItemCount() > 0) FilterDialog.create().filter(getFragment().getFilters()).show(this);
+        FolderFragment fragment = getFragment();
+        if (fragment != null) FilterDialog.create().filter(fragment.getFilters()).show(this);
     }
 
     private boolean onMenuItemClick(MenuItem item) {
@@ -407,10 +421,11 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
     private void homeContent() {
         showProgress();
         setFabVisible(0);
+        // 先把分类页从 pager 上摘掉，再清分类数据。顺序反了的话 pager 仍挂着旧页，
+        // 它的 getCount() 会先变成 0，视图层按旧位置回取条目就会越界（换点播地址时的老问题）。
+        mBinding.pager.setAdapter(null);
         mAdapter.clear();
         mHeroResults.clear();
-        // 先清空分类页，等 setAdapter 拿到数据后再按新分类建页（见 setAdapter 里的说明）
-        mBinding.pager.setAdapter(null);
         mViewModel.homeContent();
     }
 
@@ -438,7 +453,8 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
                 homeContent();
                 break;
             case CATEGORY:
-                getFragment().onRefresh();
+                FolderFragment fragment = getFragment();
+                if (fragment != null) fragment.onRefresh();
                 break;
         }
     }
@@ -473,14 +489,16 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
 
     @Override
     public void setFilter(String key, Value value) {
-        getFragment().setFilter(key, value);
+        FolderFragment fragment = getFragment();
+        if (fragment != null) fragment.setFilter(key, value);
     }
 
     @Override
     public boolean canBack() {
-        if (mBinding.pager.getAdapter() == null || mBinding.pager.getAdapter().getCount() == 0) return true;
-        if (!getFragment().canBack()) return true;
-        getFragment().goBack();
+        FolderFragment fragment = getFragment();
+        if (fragment == null) return true;
+        if (!fragment.canBack()) return true;
+        fragment.goBack();
         return false;
     }
 
@@ -500,7 +518,12 @@ public class VodFragment extends BaseFragment implements SiteListener, FilterLis
         @NonNull
         @Override
         public Fragment getItem(int position) {
-            Class type = mAdapter.get(position);
+            // 分类数量随配置切换会变，pager 偶尔会按旧位置回取条目：越界时夹到最后一个有效分类，
+            // 不直接 mAdapter.get(position)，避免 IndexOutOfBounds 把进程带走。
+            int count = mAdapter.getItemCount();
+            // 还没有分类（换配置后数据未到）时给空页占位，数据一到整个 PageAdapter 会被重建。
+            if (count == 0) return new Fragment();
+            Class type = mAdapter.get(Math.min(Math.max(position, 0), count - 1));
             return FolderFragment.newInstance(getHome().getKey(), type, 4, position);
         }
 

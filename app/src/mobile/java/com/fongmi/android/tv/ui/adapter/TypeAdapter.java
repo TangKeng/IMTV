@@ -69,13 +69,16 @@ public class TypeAdapter extends RecyclerView.Adapter<TypeAdapter.ViewHolder> {
     }
 
     public void setSelected(int position) {
+        // 分类数量随点播地址切换会变，pager 回调可能晚于数据变化带着旧下标进来，越界时直接忽略。
+        if (position < 0 || position >= mItems.size()) return;
         for (Class item : mItems) item.setSelected(false);
         mItems.get(position).setSelected(true);
         notifyItemRangeChanged(0, mItems.size());
     }
 
+    /** 取某个分类；越界返回 null，避免上层拿旧下标取分类时把进程带走。 */
     public Class get(int position) {
-        return mItems.get(position);
+        return position < 0 || position >= mItems.size() ? null : mItems.get(position);
     }
 
     @Override

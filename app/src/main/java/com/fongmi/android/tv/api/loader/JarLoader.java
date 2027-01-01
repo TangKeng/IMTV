@@ -5,6 +5,7 @@ import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.exception.SpiderLoadException;
+import com.fongmi.android.tv.utils.SpiderGuard;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.github.catvod.crawler.Spider;
 import com.github.catvod.net.Download;
@@ -138,7 +139,15 @@ public class JarLoader extends SpiderLoader {
     }
 
     public Spider getSpider(String key, String api, String ext, String jar) {
-        return load(Crypto.md5(jar) + key, App.get(), ext, () -> newSpider(key, api, jar));
+        // 第三方 jar 的原生段崩起来 Java 拦不住，先埋点后实例化，崩了下一次启动就把这个 jar 拉黑
+        String jarKey = SpiderGuard.jarKey(jar);
+        SpiderGuard.require(jarKey, api);
+        SpiderGuard.arm(jarKey, api);
+        try {
+            return load(Crypto.md5(jar) + key, App.get(), ext, () -> newSpider(key, api, jar));
+        } finally {
+            SpiderGuard.done();
+        }
     }
 
     Spider newSpider(String key, String api, String jar) throws Exception {

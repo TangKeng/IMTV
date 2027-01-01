@@ -67,10 +67,16 @@ public class VodConfig extends BaseConfig {
     }
 
     public static void load(Config config, Callback callback) {
-        // 显式设置/切换地址：清除该地址的旧缓存，保证一定重新拉取最新内容。
-        ConfigCache.invalidate(config.getUrl());
-        SiteCache.clear();
-        get().clear().config(config).load(callback);
+        // 主线程入口只做缓存失效和状态清理，任何异常都不能外抛：这里一抛就是整个进程退出。
+        try {
+            // 显式设置/切换地址：清除该地址的旧缓存，保证一定重新拉取最新内容。
+            ConfigCache.invalidate(config.getUrl());
+            SiteCache.clear();
+            get().clear().config(config).load(callback);
+        } catch (RuntimeException | Error e) {
+            e.printStackTrace();
+            callback.error(e.getMessage() == null ? "" : e.getMessage());
+        }
     }
 
     /** 进程内订阅是否已经解析完成（换风格重建时据此跳过重复的读盘与解析）。 */
@@ -208,14 +214,17 @@ public class VodConfig extends BaseConfig {
     private void initSite(Config config, JsonObject object) {
         String spider = Json.safeString(object, "spider");
         BaseLoader.get().parseJar(spider, true);
-        setSites(Json.safeListElement(object, "sites").stream().map(e -> Site.objectFrom(e, spider)).distinct().collect(Collectors.toCollection(ArrayList::new)));
-        Map<String, Site> items = Site.findAll().stream().collect(Collectors.toMap(Site::getKey, Function.identity()));
+        setSites(Json.safeListElement(object, "sites").stream().map(e -> Site.objectFrom(e, spider)).filter(item -> item != null).distinct().collect(Collectors.toCollection(ArrayList::new)));
+        // 同一 key 出现多次在第三方配置里很常见：DB 侧若也留了同 key 的行，toMap 不带合并函数会直接抛
+        // IllegalStateException 把加载整段打死，这里保留先读到的那条。
+        Map<String, Site> items = Site.findAll().stream().collect(Collectors.toMap(Site::getKey, Function.identity(), (first, second) -> first));
         getSites().forEach(site -> site.sync(items.get(site.getKey())));
         setHome(config, getSites().isEmpty() ? new Site() : getSites().stream().filter(item -> item.getKey().equals(config.getHome())).findFirst().orElse(getSites().get(0)), false);
     }
 
     private void initParse(Config config, JsonObject object) {
-        setParses(Json.safeListElement(object, "parses").stream().map(Parse::objectFrom).distinct().collect(Collectors.toCollection(ArrayList::new)));
+        // parses 里混进 null / 非对象元素时 objectFrom 会返回 null，后面 distinct、setSelected 都会 NPE。
+        setParses(Json.safeListElement(object, "parses").stream().map(Parse::objectFrom).filter(item -> item != null).distinct().collect(Collectors.toCollection(ArrayList::new)));
         setParse(config, getParses().isEmpty() ? new Parse() : getParses().stream().filter(item -> item.getName().equals(config.getParse())).findFirst().orElse(getParses().get(0)), false);
     }
 

@@ -33,6 +33,7 @@ public class Json {
     }
 
     public static JsonElement parse(String json) {
+        json = trimBom(json);
         try {
             return JsonParser.parseString(json);
         } catch (Throwable e) {
@@ -40,10 +41,18 @@ public class Json {
         }
     }
 
+    /** 不少第三方订阅会在开头塞 UTF-8 BOM，Gson 之外的解析器都不认，统一在入口剥掉。 */
+    public static String trimBom(String text) {
+        if (text == null || text.isEmpty()) return text;
+        int index = 0;
+        while (index < text.length() && text.charAt(index) == '\uFEFF') index++;
+        return index == 0 ? text : text.substring(index);
+    }
+
     public static boolean isObj(String text) {
         try {
             if (TextUtils.isEmpty(text)) return false;
-            new JSONObject(text);
+            new JSONObject(trimBom(text));
             return true;
         } catch (Exception e) {
             return false;
@@ -53,7 +62,7 @@ public class Json {
     public static boolean isArray(String text) {
         try {
             if (TextUtils.isEmpty(text)) return false;
-            new JSONArray(text);
+            new JSONArray(trimBom(text));
             return true;
         } catch (Exception e) {
             return false;

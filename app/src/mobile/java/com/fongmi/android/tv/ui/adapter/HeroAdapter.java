@@ -51,7 +51,12 @@ public class HeroAdapter extends RecyclerView.Adapter<HeroAdapter.ViewHolder> {
         return mItems.size();
     }
 
-    private boolean isLoop() {
+    /**
+     * 是否处于无限循环模式。循环时 {@link #getItemCount()} 返回 {@link Integer#MAX_VALUE}，
+     * 页面位置会被撑到十亿量级；宿主改动条目后若从循环退化成单页/空列表，计数会骤降，
+     * 必须先把 pager 的位置收回合法区间再改数据，否则 RecyclerView 会按旧位置取条目而越界。
+     */
+    public boolean isLoop() {
         return mItems.size() > 1;
     }
 

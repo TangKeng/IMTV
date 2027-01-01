@@ -2,6 +2,7 @@ package com.fongmi.android.tv.api.loader;
 
 import android.net.Uri;
 import android.text.TextUtils;
+import android.util.Log;
 
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
@@ -103,8 +104,9 @@ public class BaseLoader {
         Throwable failure = null;
         for (SpiderLoader loader : previous) failure = clearLoader(loader, failure);
         for (SpiderLoader loader : retired) failure = destroyLoader(loader, failure);
-        if (failure instanceof RuntimeException error) throw error;
-        if (failure instanceof Error error) throw error;
+        // 这里跑在普通线程池里，抛出去就是无人接管的进程级崩溃。切换点播地址时会走这条路，
+        // 某个站点爬虫的 close/destroy 不干净不该让 App 退出，记日志即可。
+        if (failure != null) Log.w("BaseLoader", "Loader release failed", failure);
     }
 
     private Throwable clearLoader(SpiderLoader loader, Throwable failure) {

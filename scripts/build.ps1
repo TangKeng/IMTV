@@ -191,18 +191,23 @@ foreach ($m in $modes) {
     }
     $seconds = [int]((Get-Date) - $begin).TotalSeconds
 
-    # 只认「编译成功 + 产物比本次构建新」的产物，避免把上次成功的旧包当成本次结果
+    # 只认「编译成功 + 产物比本次构建新」的产物，避免把上次成功的旧包当成本次结果。
+    # 纯编译任务（-Task 指定 compile/check 之类）本来就不产出安装包，不能拿产物门禁判它失败。
+    $packTask = ($gradleTask -match 'assemble|package|bundle')
     $meta = Join-Path $root ('app\build\outputs\apk\mobile\{0}\output-metadata.json' -f $outDir)
     $code = 0; $vname = ''; $fresh = $false
-    if ($exit -eq 0 -and (Test-Path $meta)) {
+    if ($packTask -and $exit -eq 0 -and (Test-Path $meta)) {
         $json = Get-Content -LiteralPath $meta -Raw | ConvertFrom-Json
         $code = [int]$json.elements[0].versionCode
         $vname = $json.elements[0].versionName
         $fresh = (Get-Item -LiteralPath $meta).LastWriteTime -ge $begin.AddSeconds(-5)
     }
-    if ($exit -eq 0 -and -not $fresh) {
+    if ($packTask -and $exit -eq 0 -and -not $fresh) {
         Write-Warning ('    {0} 编译返回成功但产物元数据不是本次生成的，按失败处理。' -f $m)
         $exit = 2
+    }
+    if (-not $packTask -and $exit -eq 0) {
+        Write-Output ('    仅执行编译任务 {0}，本次不产出安装包（要装机请用 -Mode debug/installDebug）' -f $gradleTask)
     }
     if ($exit -eq 0 -and $code -gt 0 -and $code -ne $buildCode) {
         Write-Warning ('    产物 versionCode {0} 与请求的 {1} 不一致，检查 -PappVersionCode 是否被 build.gradle 覆盖。' -f $code, $buildCode)
@@ -220,12 +225,12 @@ foreach ($m in $modes) {
 
     $apkDir = Join-Path $root ('app\build\outputs\apk\mobile\{0}' -f $outDir)
     $apks = @()
-    if ($exit -eq 0) {
+    if ($exit -eq 0 -and $packTask) {
         # 只有本次产物才列出来；旧包（mtime 早于构建开始）不算数
         $apks = @(Get-ChildItem -Path $apkDir -Filter *.apk -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -ge $begin.AddSeconds(-5) } | Sort-Object Name)
         $apks | ForEach-Object { Write-Output ('    apk  {0}  {1:N2} MB' -f $_.Name, ($_.Length / 1MB)) }
-    } else {
+    } elseif ($exit -ne 0) {
         Write-Output ('    apk  本次没有产出新包（目录里若有旧包，是上一次构建留下的，不要拿它装机）')
     }
 
@@ -235,7 +240,10 @@ foreach ($m in $modes) {
 
     $results += [pscustomobject]@{ Mode = $m; Exit = $exit; Seconds = $seconds; Code = $code; Name = $vname; Apks = $apks }
 
-    if ($doInstall -and $exit -eq 0) {
+    if ($doInstall -and $exit -eq 0 -and -not $packTask) {
+        Write-Warning ' 指定的是纯编译任务，本次没有安装包可装，跳过安装。'
+    }
+    if ($doInstall -and $exit -eq 0 -and $packTask) {
         if (-not $adb) { Write-Warning ' 找不到 adb，跳过安装（检查 local.properties 的 sdk.dir 或 PATH）。' }
         elseif (-not $serial) { Write-Warning ' 没有已连接的设备，跳过安装。' }
         elseif ($installed -gt 0 -and $code -gt 0 -and $code -le $installed) {
