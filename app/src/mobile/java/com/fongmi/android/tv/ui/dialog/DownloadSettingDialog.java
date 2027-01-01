@@ -32,19 +32,23 @@ import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
+import java.util.Locale;
 
 /**
  * 「下载设置」侧滑抽屉：下载管理页右上角设置按钮打开。
  *
  * <p>放 media3 {@code DownloadManager} 真正支持、且改完即时生效的控制项：
  * 存放位置（系统文件选择器选目录）、同时下载的集数（{@code setMaxParallelDownloads}）、
- * 速度上限（{@code ThrottleDataSource} 削峰）、仅 Wi-Fi 下载（{@code setRequirements}）。</p>
+ * 单队列速度上限（{@code ThrottleDataSource} 削峰）、仅 Wi-Fi 下载（{@code setRequirements}）。
+ * 标题栏另有「恢复默认设置」：全部控制项回默认，存放位置回到应用内部缓存目录。</p>
  */
 public final class DownloadSettingDialog extends BaseSideSheetDialog {
 
     private static final int[] QUEUE_VALUES = {1, 2, 3, 4, 5, 6};
-    /** 速度档位，单位 KB/s；0 表示不限速。 */
-    private static final int[] SPEED_VALUES = {0, 512, 1024, 2048, 5120, 10240};
+    /** 单队列速度档位，单位 KB/s；0 表示不限速。默认档位 3 MB/s。 */
+    private static final int[] SPEED_VALUES = {1024, 2048, 3072, 5120, 10240, 0};
+    /** 总速度档位（所有队列合计），单位 KB/s；0 表示不限速（默认）。 */
+    private static final int[] TOTAL_VALUES = {0, 5120, 10240, 20480, 51200};
 
     private final ActivityResultLauncher<Uri> dirPicker = registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), this::onDirPicked);
 
@@ -71,6 +75,7 @@ public final class DownloadSettingDialog extends BaseSideSheetDialog {
     @Override
     protected void initView() {
         binding.close.setOnClickListener(view -> dismiss());
+        binding.reset.setOnClickListener(view -> resetAll());
         refresh();
     }
 
@@ -80,6 +85,7 @@ public final class DownloadSettingDialog extends BaseSideSheetDialog {
         content.dir.setOnClickListener(view -> pickDir());
         content.queue.setOnClickListener(view -> chooseQueue());
         content.speed.setOnClickListener(view -> chooseSpeed());
+        content.total.setOnClickListener(view -> chooseTotal());
         content.wifi.setOnClickListener(view -> toggleWifi());
     }
 
@@ -87,12 +93,14 @@ public final class DownloadSettingDialog extends BaseSideSheetDialog {
         content.dirText.setText(DownloadSetting.getDirPath());
         content.queueText.setText(String.valueOf(DownloadSetting.getQueue()));
         content.speedText.setText(formatSpeed(DownloadSetting.getSpeedLimit()));
+        content.totalText.setText(formatSpeed(DownloadSetting.getTotalSpeedLimit()));
         content.wifiText.setText(Setting.getSwitch(DownloadSetting.isWifiOnly()));
     }
 
     private String formatSpeed(int kb) {
         if (kb <= 0) return getString(R.string.download_setting_speed_none);
-        return getString(R.string.download_setting_speed_value, kb / 1024);
+        String value = kb % 1024 == 0 ? String.valueOf(kb / 1024) : String.format(Locale.US, "%.1f", kb / 1024f);
+        return getString(R.string.download_setting_speed_value, value);
     }
 
     private void chooseQueue() {
@@ -114,12 +122,27 @@ public final class DownloadSettingDialog extends BaseSideSheetDialog {
     private void chooseSpeed() {
         String[] items = new String[SPEED_VALUES.length];
         for (int i = 0; i < SPEED_VALUES.length; i++) items[i] = formatSpeed(SPEED_VALUES[i]);
-        int checked = indexOf(SPEED_VALUES, DownloadSetting.getSpeedLimit());
+        int checked = nearestIndexOf(SPEED_VALUES, DownloadSetting.getSpeedLimit());
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.download_setting_speed)
                 .setSingleChoiceItems(items, checked, (dialog, which) -> {
                     dialog.dismiss();
                     DownloadSetting.putSpeedLimit(SPEED_VALUES[which]);
+                    refresh();
+                })
+                .setNegativeButton(R.string.dialog_negative, null)
+                .show();
+    }
+
+    private void chooseTotal() {
+        String[] items = new String[TOTAL_VALUES.length];
+        for (int i = 0; i < TOTAL_VALUES.length; i++) items[i] = formatSpeed(TOTAL_VALUES[i]);
+        int checked = nearestIndexOf(TOTAL_VALUES, DownloadSetting.getTotalSpeedLimit());
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.download_setting_total_speed)
+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    DownloadSetting.putTotalSpeedLimit(TOTAL_VALUES[which]);
                     refresh();
                 })
                 .setNegativeButton(R.string.dialog_negative, null)
@@ -135,6 +158,40 @@ public final class DownloadSettingDialog extends BaseSideSheetDialog {
     private int indexOf(int[] values, int target) {
         for (int i = 0; i < values.length; i++) if (values[i] == target) return i;
         return 0;
+    }
+
+    /** 旧版本可能存了已下线的档位（如 512 KB/s），落到最近的一档而不是首档。 */
+    private int nearestIndexOf(int[] values, int target) {
+        int best = 0;
+        int diff = Integer.MAX_VALUE;
+        for (int i = 0; i < values.length; i++) {
+            int delta = Math.abs(values[i] - target);
+            if (delta < diff) {
+                diff = delta;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * 恢复默认设置：目录、并发、单队列限速、仅 Wi-Fi 全部回默认。
+     *
+     * <p>目录回默认会重建 media3 缓存并作废旧任务，先二次确认再执行。</p>
+     */
+    private void resetAll() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.download_setting_reset_title)
+                .setMessage(R.string.download_setting_reset_message)
+                .setNegativeButton(R.string.dialog_negative, null)
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    boolean dirChanged = DownloadSetting.reset();
+                    if (dirChanged) VodDownload.switchCacheDir();
+                    else VodDownload.get().applySettings();
+                    refresh();
+                    Notify.show(R.string.download_setting_reset_done);
+                })
+                .show();
     }
 
     /**

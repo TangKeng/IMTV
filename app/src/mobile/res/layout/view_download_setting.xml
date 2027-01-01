@@ -117,6 +117,34 @@
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
+        <!-- 总速度上限：所有队列合计 -->
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/total"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/shape_item"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:text="@string/download_setting_total_speed"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/totalText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                tools:text="Unlimited" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
         <!-- 仅 Wi-Fi 下载 -->
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/wifi"

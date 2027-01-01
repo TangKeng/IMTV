@@ -41,10 +41,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** 下载项的「我的下载」管理弹窗：以队列形式展示每集进度、速率，并支持暂停/继续与删除。 */
 @UnstableApi
 public class DownloadManageDialog extends BaseBottomSheetDialog {
+
+    /** 删除队列任务要清 media3 缓存分片，串行放到后台线程做，期间用遮罩锁住界面。 */
+    private static final ExecutorService DELETE_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private DialogDownloadManageBinding binding;
     private VodDownload.Group group;
@@ -172,11 +177,8 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
                     List<String> removed = new ArrayList<>(selected);
-                    for (String id : removed) VodDownload.get().remove(id);
-                    // 缓存删干净了，最近观看里那条也一起清掉
-                    VodDownload.clearHistoryIfEmpty(group, removed);
                     selected.clear();
-                    refresh();
+                    deleteLocked(removed);
                 }).show();
     }
 
@@ -184,12 +186,32 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
         new MaterialAlertDialogBuilder(requireContext())
                 .setMessage(getString(R.string.download_delete_one_confirm, name))
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
-                    VodDownload.get().remove(item.request.id);
-                    // 这是该剧最后一份缓存时，最近观看里那条也一起清掉
-                    VodDownload.clearHistoryIfEmpty(group, Collections.singletonList(item.request.id));
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) ->
+                        deleteLocked(Collections.singletonList(item.request.id))).show();
+    }
+
+    /**
+     * 带遮罩删除队列任务：先挂遮罩挡住触摸（下一帧再干活，保证遮罩先画出来），
+     * media3 的移除与缓存清理放到后台线程，完成后回主线程撤遮罩并刷新。
+     */
+    private void deleteLocked(List<String> ids) {
+        if (binding == null || ids.isEmpty()) return;
+        binding.loadingText.setText(R.string.download_deleting);
+        binding.loading.setVisibility(View.VISIBLE);
+        binding.getRoot().post(() -> DELETE_EXECUTOR.execute(() -> {
+            try {
+                for (String id : ids) VodDownload.get().remove(id);
+                // 这是该剧最后一份缓存时，最近观看里那条也一起清掉
+                VodDownload.clearHistoryIfEmpty(group, ids);
+            } finally {
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (binding == null) return;
+                    binding.loading.setVisibility(View.GONE);
                     refresh();
-                }).show();
+                });
+            }
+        }));
     }
 
     /** 从绑定的站点源重新解析完整剧集列表，再打开下载选集弹窗。 */
@@ -217,6 +239,8 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
     }
 
     private void refresh() {
+        // 删除进行中不刷新：这会儿索引正被后台改动，重读只会带来无谓的卡顿。
+        if (binding == null || binding.loading.getVisibility() == View.VISIBLE) return;
         List<Download> downloads = VodDownload.get().getAllLive();
         List<Download> matched = new ArrayList<>();
         for (Download download : downloads) {

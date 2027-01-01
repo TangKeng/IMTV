@@ -104,7 +104,7 @@ public final class VodDownload {
 
     /**
      * 缓存数据源：读缓存走本地文件，写缓存走带请求头的上游（下载任务专用）。
-     * 上游再套一层 {@link ThrottleDataSource}，让「速度上限」对分片下载同样生效。
+     * 上游再套一层 {@link ThrottleDataSource}，让「单队列速度上限」对分片下载同样生效。
      */
     private static CacheDataSource.Factory createCacheFactory() {
         HttpDataSource.Factory upstream = new OkHttpDataSource.Factory(OkHttp.player(null));

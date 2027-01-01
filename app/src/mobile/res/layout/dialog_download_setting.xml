@@ -21,6 +21,17 @@
             android:layout_weight="1"
             android:text="@string/download_setting" />
 
+        <ImageView
+            android:id="@+id/reset"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/download_setting_reset_title"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="?attr/theme_icon_replay" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/close"
             style="@style/PlaybackDialogAction"

@@ -21,14 +21,18 @@ public class DownloadSetting {
     public static final int MIN_QUEUE = 1;
     public static final int MAX_QUEUE = 6;
 
-    /** 默认不限速。 */
-    public static final int DEFAULT_SPEED_LIMIT = 0;
+    /** 单队列限速默认 3 MB/s（单位 KB/s）；0 表示不限速。 */
+    public static final int DEFAULT_SPEED_LIMIT = 3 * 1024;
+
+    /** 全部队列合计的限速，默认不限（0）。 */
+    public static final int DEFAULT_TOTAL_SPEED_LIMIT = 0;
 
     /** 用户选定目录下的子目录名：下载内容与用户在同一个位置存放的其它文件隔开。 */
     public static final String SUB_DIR = "IMTV";
 
     private static final String KEY_QUEUE = "download_queue";
     private static final String KEY_SPEED_LIMIT = "download_speed_limit";
+    private static final String KEY_TOTAL_SPEED_LIMIT = "download_total_speed_limit";
     private static final String KEY_WIFI_ONLY = "download_wifi_only";
     private static final String KEY_DIR = "download_dir";
     private static final String KEY_TREE = "download_dir_tree";
@@ -41,13 +45,22 @@ public class DownloadSetting {
         Prefers.put(KEY_QUEUE, Math.min(MAX_QUEUE, Math.max(MIN_QUEUE, value)));
     }
 
-    /** 限速值，单位 KB/s；0 表示不限速。 */
+    /** 单队列限速值，单位 KB/s；0 表示不限速。每个下载任务各算，不是全局限速。 */
     public static int getSpeedLimit() {
         return Math.max(0, Prefers.getInt(KEY_SPEED_LIMIT, DEFAULT_SPEED_LIMIT));
     }
 
     public static void putSpeedLimit(int kbPerSecond) {
         Prefers.put(KEY_SPEED_LIMIT, Math.max(0, kbPerSecond));
+    }
+
+    /** 全部队列合计的限速，单位 KB/s；0 表示不限速（默认）。 */
+    public static int getTotalSpeedLimit() {
+        return Math.max(0, Prefers.getInt(KEY_TOTAL_SPEED_LIMIT, DEFAULT_TOTAL_SPEED_LIMIT));
+    }
+
+    public static void putTotalSpeedLimit(int kbPerSecond) {
+        Prefers.put(KEY_TOTAL_SPEED_LIMIT, Math.max(0, kbPerSecond));
     }
 
     /** 只允许不计费的网络（Wi-Fi / 以太网）下载。 */
@@ -94,5 +107,22 @@ public class DownloadSetting {
 
     public static String getDirPath() {
         return getDir().getAbsolutePath();
+    }
+
+    /**
+     * 恢复全部下载控制项为默认值：存放位置回到应用私有缓存目录、同时下载 3 集、
+     * 单队列 3 MB/s、总速度不限、关闭仅 Wi-Fi。
+     *
+     * @return 是否发生了目录变更（目录变了必须重建 media3 缓存，调用方负责）。
+     */
+    public static boolean reset() {
+        boolean dirChanged = !TextUtils.isEmpty(getChosenPath()) || !TextUtils.isEmpty(getTreeUri());
+        Prefers.remove(KEY_DIR);
+        Prefers.remove(KEY_TREE);
+        putQueue(DEFAULT_QUEUE);
+        putSpeedLimit(DEFAULT_SPEED_LIMIT);
+        putTotalSpeedLimit(DEFAULT_TOTAL_SPEED_LIMIT);
+        putWifiOnly(false);
+        return dirChanged;
     }
 }

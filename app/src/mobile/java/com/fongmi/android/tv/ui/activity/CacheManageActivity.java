@@ -32,10 +32,15 @@ import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** 下载管理页：标签页切换「已下载 / 下载中」，按「站点源 + 剧名」聚合下载项。 */
 @UnstableApi
 public class CacheManageActivity extends BaseActivity implements CacheManageAdapter.Listener {
+
+    /** 删除缓存要清 media3 缓存分片，串行放到后台线程做，避免卡住界面。 */
+    private static final ExecutorService DELETE_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private ActivityCacheManageBinding mBinding;
     private CacheManageAdapter mAdapter;
@@ -124,10 +129,36 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
     }
 
     private void refresh() {
+        // 删除/清空进行中不刷新：这会儿列表和索引正被后台改动，重读只会带来无谓的卡顿。
+        if (isLoading()) return;
         List<Download> downloads = VodDownload.get().getAllLive();
         mAdapter.setGroups(VodDownload.group(downloads), showCompleted, sampleSpeed(downloads), activeCount(downloads));
         mBinding.empty.setVisibility(mAdapter.isEmpty() ? View.VISIBLE : View.GONE);
         updateSize();
+    }
+
+    private boolean isLoading() {
+        return mBinding != null && mBinding.loading.getVisibility() == View.VISIBLE;
+    }
+
+    /**
+     * 带遮罩执行耗时的删除/清空：先挂遮罩挡住触摸（下一帧再干活，保证遮罩先画出来），
+     * 再交给后台线程跑 media3 的移除，完成后回主线程撤遮罩并刷新。
+     */
+    private void runLocked(int messageRes, Runnable work) {
+        mBinding.loadingText.setText(messageRes);
+        mBinding.loading.setVisibility(View.VISIBLE);
+        mBinding.getRoot().post(() -> DELETE_EXECUTOR.execute(() -> {
+            try {
+                work.run();
+            } finally {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    mBinding.loading.setVisibility(View.GONE);
+                    refresh();
+                });
+            }
+        }));
     }
 
     /**
@@ -176,10 +207,8 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
         new MaterialAlertDialogBuilder(this)
                 .setMessage(R.string.cache_clear_confirm)
                 .setNegativeButton(R.string.dialog_negative, null)
-                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
-                    VodDownload.get().removeAll();
-                    refresh();
-                }).show();
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) ->
+                        runLocked(R.string.download_clearing, () -> VodDownload.get().removeAll())).show();
     }
 
     @Override
@@ -199,15 +228,17 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
                 .setMessage(getString(R.string.download_delete_one_confirm, name))
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
-                    List<String> removed = new ArrayList<>();
-                    for (Download item : new ArrayList<>(group.items)) {
-                        if (item.state != Download.STATE_COMPLETED) continue;
-                        removed.add(item.request.id);
-                        VodDownload.get().remove(item.request.id);
-                    }
-                    // 缓存删干净了，最近观看里那条也一起清掉
-                    VodDownload.clearHistoryIfEmpty(group, removed);
-                    refresh();
+                    List<Download> snapshot = new ArrayList<>(group.items);
+                    runLocked(R.string.download_deleting, () -> {
+                        List<String> removed = new ArrayList<>();
+                        for (Download item : snapshot) {
+                            if (item.state != Download.STATE_COMPLETED) continue;
+                            removed.add(item.request.id);
+                            VodDownload.get().remove(item.request.id);
+                        }
+                        // 缓存删干净了，最近观看里那条也一起清掉
+                        VodDownload.clearHistoryIfEmpty(group, removed);
+                    });
                 }).show();
     }
 
