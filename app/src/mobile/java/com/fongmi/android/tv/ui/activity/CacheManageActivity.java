@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,6 +28,9 @@ import com.fongmi.android.tv.ui.dialog.CompletedEpisodeDialog;
 import com.fongmi.android.tv.ui.dialog.DownloadManageDialog;
 import com.fongmi.android.tv.ui.dialog.DownloadSettingDialog;
 import com.fongmi.android.tv.utils.FileUtil;
+import com.fongmi.android.tv.utils.ResUtil;
+import com.google.android.material.badge.BadgeDrawable;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
@@ -44,6 +48,10 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
 
     private ActivityCacheManageBinding mBinding;
     private CacheManageAdapter mAdapter;
+    /** 「下载中」标签：队列数量气泡挂在它自带的 BadgeDrawable 上（帧布局浮在标题右上角，不占标题宽度）。 */
+    private TabLayout.Tab tabOngoing;
+    /** 气泡配色只配一次，刷新是每秒一次，不必反复取主题色。 */
+    private boolean badgeStyled;
     private boolean showCompleted = true;
     /** 总速率采样：上一次采样的字节数与时间点。 */
     private long sampleBytes = -1;
@@ -92,7 +100,9 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
         mAdapter = new CacheManageAdapter(this);
         mBinding.recycler.setAdapter(mAdapter);
         mBinding.tabs.addTab(mBinding.tabs.newTab().setText(R.string.download_tab_completed));
-        mBinding.tabs.addTab(mBinding.tabs.newTab().setText(R.string.download_tab_ongoing));
+        // 标签回到默认的纯文本：TabLayout 自己把标题居中，气泡是浮在上面的 badge，不参与标题宽度计算。
+        tabOngoing = mBinding.tabs.newTab().setText(R.string.download_tab_ongoing);
+        mBinding.tabs.addTab(tabOngoing);
         mBinding.tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -110,6 +120,37 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
         });
         mBinding.clearAll.setOnClickListener(v -> confirmClearAll());
         refresh();
+    }
+
+    /**
+     * 「下载中」标签的队列数量气泡：按未完成（下载中 / 排队 / 暂停）任务累计，没有队列就隐藏。
+     *
+     * <p>气泡用 TabLayout 自带的 BadgeDrawable：它由帧布局浮在标签右上角，标题仍按标签居中，
+     * 不会被数字撑偏；数字超过两位时由 Material 自己截断显示。</p>
+     */
+    private void updateBadge(List<VodDownload.Group> groups) {
+        if (tabOngoing == null) return;
+        int count = 0;
+        for (VodDownload.Group group : groups) count += group.ongoingCount();
+        if (count <= 0) {
+            // 没有队列时连气泡都不建，只把已有的收起来，避免每秒新建对象。
+            if (tabOngoing.getBadge() != null) tabOngoing.getBadge().setVisible(false);
+            return;
+        }
+        BadgeDrawable badge = tabOngoing.getOrCreateBadge();
+        if (!badgeStyled) {
+            // 配色与位置只设一次：这是每秒都在跑的刷新，不必反复走主题取色。
+            badge.setBackgroundColor(MaterialColors.getColor(mBinding.tabs, R.attr.palette_accent));
+            badge.setBadgeTextColor(Color.WHITE);
+            badge.setMaxCharacterCount(2);
+            // 气泡锚在标签文字的右上角（TabLayout 就是这么摆的），默认位置压着标题：
+            // Material 的水平偏移是「正值向左、负值向右」，所以往右挪要给负数。
+            badge.setBadgeGravity(BadgeDrawable.TOP_END);
+            badge.setHorizontalOffset(-ResUtil.dp2px(6));
+            badgeStyled = true;
+        }
+        badge.setNumber(count);
+        badge.setVisible(true);
     }
 
     @Override
@@ -132,7 +173,9 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
         // 删除/清空进行中不刷新：这会儿列表和索引正被后台改动，重读只会带来无谓的卡顿。
         if (isLoading()) return;
         List<Download> downloads = VodDownload.get().getAllLive();
-        mAdapter.setGroups(VodDownload.group(downloads), showCompleted, sampleSpeed(downloads), activeCount(downloads));
+        List<VodDownload.Group> groups = VodDownload.group(downloads);
+        mAdapter.setGroups(groups, showCompleted, sampleSpeed(downloads), activeCount(downloads));
+        updateBadge(groups);
         mBinding.empty.setVisibility(mAdapter.isEmpty() ? View.VISIBLE : View.GONE);
         updateSize();
     }
@@ -232,7 +275,8 @@ public class CacheManageActivity extends BaseActivity implements CacheManageAdap
                     runLocked(R.string.download_deleting, () -> {
                         List<String> removed = new ArrayList<>();
                         for (Download item : snapshot) {
-                            if (item.state != Download.STATE_COMPLETED) continue;
+                            // 未完成的队列任务也要一起删：removeDownload 会先取消再移除，
+                            // 否则确认删除后这些任务仍在后台跑，列表里也继续挂着。
                             removed.add(item.request.id);
                             VodDownload.get().remove(item.request.id);
                         }

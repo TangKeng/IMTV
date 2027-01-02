@@ -882,7 +882,9 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
 
     @Override
     protected long endingDurationMs() {
-        return mHistory == null ? 0 : mHistory.getEnding();
+        if (mHistory == null) return 0;
+        long ending = mHistory.endingAt(player().getDuration());
+        return ending == C.TIME_UNSET ? 0 : Math.max(0, ending);
     }
 
     @Override
@@ -1158,7 +1160,7 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     public void renderHistory(History history) {
         mHistory = history;
         mBinding.control.action.opening.setText(openingText(history.getOpening()));
-        mBinding.control.action.ending.setText(endingText(history.getEnding()));
+        mBinding.control.action.ending.setText(endingText(history.endingAt(player().getDuration())));
         setScale(getScale());
         setPartAdapter();
     }
@@ -1579,35 +1581,38 @@ public class VideoActivity extends PlaybackActivity implements VodPlaybackHost, 
     private void onEnding() {
         long position = player().getPosition();
         long duration = player().getDuration();
-        if (player().canSetEnding(position, duration)) setEnding(position);
+        if (player().canSetEnding(position, duration)) setEndingAt(position);
     }
 
     private void onEndingAdd() {
         long duration = player().getDuration();
-        long base = mHistory == null ? 0 : mHistory.getEnding();
+        long base = mHistory == null ? 0 : mHistory.endingAt(duration);
         if (base <= 0) base = duration;
         if (base <= 0) return;
         long next = base + 1000;
-        setEnding(duration > 0 ? Math.min(next, duration) : next);
+        setEndingAt(duration > 0 ? Math.min(next, duration) : next);
     }
 
     private void onEndingSub() {
         long duration = player().getDuration();
-        long base = mHistory == null ? 0 : mHistory.getEnding();
+        long base = mHistory == null ? 0 : mHistory.endingAt(duration);
         if (base <= 0) base = duration;
         if (base <= 0) return;
         long next = Math.max(0, base - 1000);
-        setEnding(duration > 0 ? Math.min(next, duration) : next);
+        setEndingAt(duration > 0 ? Math.min(next, duration) : next);
     }
 
     private boolean onEndingReset() {
-        setEnding(History.AUTO_SKIP);
+        setEndingAt(0);
         return true;
     }
 
-    private void setEnding(long ending) {
-        mVod.setEnding(ending);
-        mBinding.control.action.ending.setText(endingText(ending));
+    /** 片尾按「离结尾还有多久」落库：这里传本集时间轴上的结束位置，内部换算成剩余时长。 */
+    private void setEndingAt(long ending) {
+        long duration = player().getDuration();
+        long remaining = ending <= 0 || duration <= 0 || ending >= duration ? 0 : duration - ending;
+        mVod.setEndingRemaining(remaining);
+        mBinding.control.action.ending.setText(endingText(remaining <= 0 ? 0 : ending));
     }
 
     private String endingText(long ending) {

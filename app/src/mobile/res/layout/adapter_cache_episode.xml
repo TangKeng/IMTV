@@ -1,52 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  下载弹窗的剧集格子：块面（底色 / 描边 / 字色）只表达「选没选」，右下角角标只表达下载状态。
+  底色与描边由 CacheEpisodeDialog 在代码里按主题色板画（未选与已下载/下载中同一套中性块面），这里不写死背景。
+  数字横向拉满整格居中，角标用约束叠在右下角，不参与数字的居中计算；
+  角标边长与右下边距由 CacheEpisodeDialog 按格子宽高比例算（随列数/屏幕自适应），这里的尺寸只是预览值。
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cell"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
-    android:background="@drawable/shape_download_cell"
     android:minHeight="56dp">
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/text"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
         android:gravity="center"
         android:singleLine="true"
-        android:textColor="?attr/colorOnSurface"
+        android:textColor="?attr/palette_ink"
         android:textSize="15sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
         tools:text="1" />
 
-    <!-- 下载进度外边框：颜色随进度变化 -->
-    <View
-        android:id="@+id/progressBorder"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_alignParentBottom="true"
-        android:layout_alignParentEnd="true"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentTop="true"
-        android:visibility="gone"
-        tools:visibility="visible" />
-
-    <!-- 圆形 checkbox：仅选中或已入队时显示 -->
+    <!-- 角标：队列中＝下载图标，已完成＝勾；仅选中（未下载）不占用角标位 -->
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/check"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
-        android:layout_alignParentBottom="true"
-        android:layout_alignParentEnd="true"
-        android:layout_marginBottom="6dp"
-        android:layout_marginEnd="6dp"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_marginBottom="4dp"
+        android:layout_marginEnd="4dp"
         android:background="@drawable/shape_download_check_box"
         android:contentDescription="@null"
-        android:padding="3dp"
+        android:padding="2dp"
         android:src="?attr/theme_icon_check"
         android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:tint="@android:color/white"
         tools:visibility="visible" />
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

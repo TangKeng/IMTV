@@ -1,10 +1,15 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.offline.Download;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.App;
@@ -14,11 +19,13 @@ import com.fongmi.android.tv.download.VodDownload;
 import com.fongmi.android.tv.ui.custom.SwipeRevealLayout;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.ImgUtil;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** 下载管理列表：以「站点源 + 剧名」为下载项，展示海报、已下载集数与容量。 */
+@UnstableApi
 public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.Holder> {
 
     public interface Listener {
@@ -95,7 +102,7 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
         void bind(VodDownload.Group group, boolean completedTab) {
             String name = group.title.isEmpty() ? App.get().getString(R.string.download_episodes_total, group.episodeTotal()) : group.title;
             binding.name.setText(name);
-            binding.summary.setText(summary(group, completedTab));
+            binding.summary.setText(progressSummary(group, completedTab, binding.summary));
             // 总速率挂在「已下载 X/Y」下面一行，只在下载中标签页、且有正在下载的队列时出现
             boolean showSpeed = !completedTab && activeCount > 0;
             binding.speed.setVisibility(showSpeed ? View.VISIBLE : View.GONE);
@@ -113,6 +120,8 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
             // 左滑删除仅已下载标签启用：静默恢复本项开关态，手势变化时统一互斥。
             SwipeRevealLayout swipe = (SwipeRevealLayout) binding.getRoot();
             swipe.setEnabled(completedTab);
+            // 下载中标签页把整块删除面板藏掉：它压在同一位置，会替右侧「管理」按钮接住手滑点到的触摸。
+            binding.deletePanel.setVisibility(completedTab ? View.VISIBLE : View.GONE);
             swipe.setOpen(completedTab && openGroupId.equals(group.id));
             swipe.setListener(completedTab ? open -> {
                 String prev = openGroupId;
@@ -139,6 +148,30 @@ public class CacheManageAdapter extends RecyclerView.Adapter<CacheManageAdapter.
         private int indexOf(String groupId) {
             for (int i = 0; i < items.size(); i++) if (items.get(i).id.equals(groupId)) return i;
             return -1;
+        }
+
+        /**
+         * 「下载中」行：在「已下载 X/Y」右侧补一段红色的总进度百分比。
+         *
+         * <p>进度按该剧每条任务已下载百分比的平均值算（已完成的记 100%），拿不到条目时维持原文案。</p>
+         */
+        private CharSequence progressSummary(VodDownload.Group group, boolean completedTab, View colorSource) {
+            String base = summary(group, completedTab);
+            if (completedTab) return base;
+            int percent = percentOf(group);
+            if (percent < 0) return base;
+            String tail = App.get().getString(R.string.download_progress_percent, percent);
+            SpannableStringBuilder text = new SpannableStringBuilder(base).append(tail);
+            int color = MaterialColors.getColor(colorSource, R.attr.palette_accent);
+            text.setSpan(new ForegroundColorSpan(color), base.length(), text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return text;
+        }
+
+        private int percentOf(VodDownload.Group group) {
+            if (group.items.isEmpty()) return -1;
+            double sum = 0;
+            for (Download item : group.items) sum += Math.max(0, Math.min(100, Math.round(item.getPercentDownloaded())));
+            return (int) Math.round(sum / group.items.size());
         }
 
         private String summary(VodDownload.Group group, boolean completedTab) {

@@ -24,12 +24,12 @@ final class VodSkipPolicy {
     static SkipSegment activeSegment(History history, Result result, long positionMs) {
         if (positionMs < 0) return null;
         long opening = history == null ? C.TIME_UNSET : history.getOpening();
-        long ending = history == null ? C.TIME_UNSET : history.getEnding();
+        boolean endingAuto = history == null || !history.hasEnding();
         for (SkipSegment segment : result.getSkipSegments()) {
             if (segment == null || !segment.contains(positionMs)) continue;
             if (segment.isMiddle()) return segment;
             if (segment.isOpening() && History.isAutoSkip(opening)) return segment;
-            if (segment.isEnding() && History.isAutoSkip(ending)) return segment;
+            if (segment.isEnding() && endingAuto) return segment;
         }
         return null;
     }

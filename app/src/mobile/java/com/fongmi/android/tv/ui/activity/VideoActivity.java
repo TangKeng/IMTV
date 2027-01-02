@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.style.ClickableSpan;
+import android.view.GestureDetector;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -35,6 +36,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
+import androidx.media3.exoplayer.offline.Download;
 import androidx.media3.ui.PlayerSeekView;
 import androidx.media3.ui.PlayerView;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -62,6 +64,8 @@ import com.fongmi.android.tv.bean.Sub;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.ActivityVideoBinding;
 import com.fongmi.android.tv.db.AppDatabase;
+import com.fongmi.android.tv.download.VodDownload;
+import com.fongmi.android.tv.download.VodDownloadResolver;
 import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.CustomTarget;
@@ -106,6 +110,7 @@ import com.fongmi.android.tv.ui.dialog.InfoDialog;
 import com.fongmi.android.tv.ui.dialog.ParseDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerEngineDialog;
 import com.fongmi.android.tv.ui.dialog.PlayerSettingDialog;
+import com.fongmi.android.tv.ui.dialog.PlayTrimDialog;
 import com.fongmi.android.tv.ui.dialog.ReceiveDialog;
 import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
@@ -128,14 +133,18 @@ import org.greenrobot.eventbus.ThreadMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, PlayerSettingDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener, com.fongmi.android.tv.ui.activity.PlayerDialogHost {
+public class VideoActivity extends PlaybackActivity implements Clock.Callback, TouchInput.Listener, PlayerSettingDialog.Listener, PlayTrimDialog.Listener, ParseDialog.Listener, VodPlaybackHost, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener, com.fongmi.android.tv.ui.activity.PlayerDialogHost {
 
     /** 播放页选集网格：每行 4 列、每页最多 5 行（20 集），超出部分由分页条翻页，不再横滑。 */
     private static final int EPISODE_COLUMN = 4;
     private static final int EPISODE_ROW = 5;
     private static final int EPISODE_PAGE = EPISODE_COLUMN * EPISODE_ROW;
+    /**
+     * 中控组（上一集 40 + 播放键左右留白 40×2 + 播放 56 + 下一集 40）的基准总宽，
+     * 用来按播放器宽度反推中控按钮的最大缩放，避免竖屏时上下集按钮被挤出一屏之外。
+     */
+    private static final int CENTER_GROUP_WIDTH = 224;
 
     private ActivityVideoBinding mBinding;
     private VideoViewModel mViewModel;
@@ -243,14 +252,57 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
      * SimpleCache 的 cacheKey 完全一致，无需站点详情/解析），通过 portrait_player
      * 标记隐藏详情布局并锁定竖屏方向。format 必须是标准 HLS/DASH MIME，否则会把
      * m3u8/mpd playlist 当成 progressive 文件读取，分片缓存永远命不中而一直加载。
+     *
+     * <p>播放入口仍然只有推送源这一个可播的「单集」，但观看记录要落在「这部剧」上，
+     * 否则同一集在线看和从下载看会各留一条记录（名字、进度、线路全不一样）。下载任务
+     * 的 meta 里已经存了站点 key / 剧集 id / 线路 / 原始剧集 url，这里一并用 extra 带过去，
+     * 由 {@link #applyOfflineIdentity} 在保存观看记录时覆盖掉推送源那套临时身份。</p>
      */
-    public static void startOfflinePortrait(Activity activity, String uri, String name, String pic, Map<String, String> headers, String format) {
-        Intent intent = createIntent(activity, SiteApi.PUSH, uri, name, pic);
-        ExternalPlayback.putHeaders(intent, headers);
+    public static void startOfflinePortrait(Activity activity, String uri, String title, String pic, VodDownload.Meta meta) {
+        String siteKey = meta == null || meta.siteKey == null ? "" : meta.siteKey;
+        String vodId = meta == null || meta.vodId == null ? "" : meta.vodId;
+        String episode = meta == null || meta.episodeName == null ? "" : meta.episodeName;
+        String movie = TextUtils.isEmpty(title) ? episode : title;
+        boolean identity = !TextUtils.isEmpty(siteKey) && !TextUtils.isEmpty(vodId);
+        // 认得出是哪部剧就把剧名当页面名（记录也写剧名）；认不出（老任务缺剧集 id）时退回集名，
+        // 免得同剧名、不同源的两条记录互相把对方覆盖掉。
+        String name = identity || TextUtils.isEmpty(episode) ? movie : episode;
+        Intent intent = createIntent(activity, SiteApi.PUSH, offlinePlaylist(uri, movie, meta), name, pic);
+        ExternalPlayback.putHeaders(intent, meta == null ? null : meta.headers);
         intent.putExtra("offline", true);
-        intent.putExtra("offline_format", format);
+        intent.putExtra("offline_format", meta == null ? "" : meta.format);
         intent.putExtra("portrait_player", true);
+        // 剧名无论认不认得出剧身份都要带上：它是顶栏标题的唯一干净来源
+        if (!TextUtils.isEmpty(movie)) intent.putExtra("offline_title", movie);
+        // 点开的是哪一集就播哪一集：playId 走播放页既有的「按地址定位集」逻辑。
+        intent.putExtra("playId", uri);
+        if (identity) {
+            intent.putExtra("offline_site", siteKey);
+            intent.putExtra("offline_vod", vodId);
+            intent.putExtra("offline_flag", meta.flag == null ? "" : meta.flag);
+        }
         activity.startActivity(intent);
+    }
+
+    /**
+     * 这部剧「已下载完成的集」按集号排成一条多集线路：每行 {@code 集名$缓存直链}。
+     *
+     * <p>推送源的详情支持按换行拆成多集、也认「集名$地址」这种带名字的行
+     * （{@code SiteApi.directDetail}），所以离线播放不必只塞一集：把同剧已下载的集一并给过去，
+     * 播放器原生的上一集 / 下一集按钮与自动连播就只在「本机已下载的那几集」里走动，
+     * 不会跳到没下载的集。点开的那一集必须在线路里（并发删除或索引尚未落库时可能缺），补进去兜底。</p>
+     */
+    private static String offlinePlaylist(String uri, String title, VodDownload.Meta meta) {
+        List<String> lines = new ArrayList<>();
+        if (meta != null) {
+            for (Download item : VodDownload.completedEpisodes(VodDownload.groupIdOf(meta))) {
+                String name = VodDownload.meta(item.request.data).episodeName;
+                lines.add((TextUtils.isEmpty(name) ? title : name) + "$" + item.request.uri);
+            }
+        }
+        String current = (meta == null || TextUtils.isEmpty(meta.episodeName) ? title : meta.episodeName) + "$" + uri;
+        if (!lines.contains(current)) lines.add(current);
+        return TextUtils.join("\n", lines);
     }
 
     private static Intent createIntent(Activity activity, String key, String id, String name, String pic) {
@@ -294,9 +346,62 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         return TextUtils.equals(key, getKey()) && TextUtils.equals(id, getId());
     }
 
+    /**
+     * 离线回放的播放身份：播放源是「推送源 + 缓存直链」（唯一能直接命中本地缓存的方式），
+     * 但观看记录要挂在「这部剧」上，所以 key/id 换成下载任务里记下的站点与剧集 id。
+     *
+     * <p>这样同一集在线看和从已下载看写的是同一条记录：最近观看只有一条、进度共用、
+     * 清缓存时按 siteKey + vodId 删记录也能命中。</p>
+     */
+    private boolean isOfflineIdentity() {
+        return getIntent().getBooleanExtra("offline", false) && !getOfflineSite().isEmpty() && !getOfflineVod().isEmpty();
+    }
+
+    /** 是不是「从已下载进来的离线回放」：只决定显示口径（标题/剧照），与记录身份无关。 */
+    private boolean isOfflinePlayback() {
+        return getIntent().getBooleanExtra("offline", false);
+    }
+
+    private String getOfflineSite() {
+        return Objects.toString(getIntent().getStringExtra("offline_site"), "");
+    }
+
+    private String getOfflineVod() {
+        return Objects.toString(getIntent().getStringExtra("offline_vod"), "");
+    }
+
+    private String getOfflineTitle() {
+        return Objects.toString(getIntent().getStringExtra("offline_title"), "");
+    }
+
+    private String getOfflineFlag() {
+        return Objects.toString(getIntent().getStringExtra("offline_flag"), "");
+    }
+
+    /**
+     * 把观看记录从「推送源的一次播放」改成「这部剧的这一集」。
+     *
+     * <p>剧名与线路名必须换掉：推送源给线路起的名字是「推送」、剧名位置一度是那条线路清单，
+     * 直接落库会让最近观看里出现「推送」这种对用户毫无意义的线路名。
+     * 集名与剧集地址不在这里改写：离线线路把「集名 + 本集缓存直链」成对写进了详情，
+     * 选集逻辑本身就会按当前这集更新它们，改写反而会让上下集判断错位。</p>
+     */
+    private void applyOfflineIdentity(History history) {
+        if (history == null || !isOfflineIdentity()) return;
+        String title = getOfflineTitle();
+        if (!TextUtils.isEmpty(title)) history.setVodName(title);
+        // 剧照也必须按这部剧的真海报写：推送源那边的占位图会在详情渲染时覆盖掉记录里的图。
+        String pic = getPic();
+        if (!TextUtils.isEmpty(pic)) history.setVodPic(pic);
+        String flag = getOfflineFlag();
+        if (!TextUtils.isEmpty(flag)) history.setVodFlag(flag);
+    }
+
     @Override
     public String getHistoryKey() {
-        return getKey().concat(AppDatabase.SYMBOL).concat(getId()).concat(AppDatabase.SYMBOL) + VodConfig.getCid();
+        String key = isOfflineIdentity() ? getOfflineSite() : getKey();
+        String id = isOfflineIdentity() ? getOfflineVod() : getId();
+        return key.concat(AppDatabase.SYMBOL).concat(id).concat(AppDatabase.SYMBOL) + VodConfig.getCid();
     }
 
     @Override
@@ -486,9 +591,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.action.parse.setOnClickListener(view -> onParse());
         mBinding.control.action.player.setOnClickListener(view -> onPlayer());
         mBinding.control.action.decoder.setOnClickListener(view -> onDecoder());
-        mBinding.control.action.ending.setOnClickListener(view -> onEnding());
         mBinding.control.action.repeat.setOnClickListener(view -> onRepeat());
-        mBinding.control.action.opening.setOnClickListener(view -> onOpening());
         mBinding.control.action.danmaku.setOnClickListener(view -> onDanmaku());
         mBinding.control.action.edition.setOnClickListener(view -> onEdition());
         mBinding.control.action.chapter.setOnClickListener(view -> onChapter());
@@ -497,8 +600,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mBinding.control.action.episodes.setOnClickListener(view -> onEpisodes());
         mBinding.control.action.cache.setOnClickListener(view -> onCache());
         mBinding.control.action.speed.setOnLongClickListener(view -> onSpeedLong());
-        mBinding.control.action.ending.setOnLongClickListener(view -> onEndingReset());
-        mBinding.control.action.opening.setOnLongClickListener(view -> onOpeningReset());
+        bindTrimGesture(mBinding.control.action.opening, true);
+        bindTrimGesture(mBinding.control.action.ending, false);
         mBinding.video.setOnTouchListener((view, event) -> dispatchDiscMenuTouch(event) || mInput.onTouchEvent(event));
         mBinding.playGate.setOnClickListener(view -> onPlayGateClick());
         mBinding.control.action.getRoot().setOnTouchListener(this::onActionTouch);
@@ -551,9 +654,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
      */
     private void scaleCenterButtons() {
         int height = mBinding.video.getHeight();
-        if (height <= 0) return;
+        int width = mBinding.video.getWidth();
+        if (height <= 0 || width <= 0) return;
         float base = ResUtil.dp2px(220);
         float scale = Math.max(1.0f, Math.min(2.6f, height / base));
+        // 竖屏时播放器高度远大于宽度：只按高度放大，整组（上一集 + 播放 + 下一集 + 播放键左右留白）
+        // 会比一屏还宽，两端被父布局裁掉，上下集按钮就"消失"了。再按整组基准宽度收一次。
+        float group = ResUtil.dp2px(CENTER_GROUP_WIDTH);
+        scale = Math.min(scale, Math.max(1.0f, width / group));
         int play = (int) (ResUtil.dp2px(56) * scale);
         int side = (int) (ResUtil.dp2px(40) * scale);
         int sidePad = (int) (ResUtil.dp2px(8) * scale);
@@ -670,6 +778,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public boolean isSiteChangeable() {
+        // 离线回放播的是本机缓存，换源兜底既没意义，还会把本地缓存命中搞丢。
+        if (getIntent().getBooleanExtra("offline", false)) return false;
         return getSite().isChangeable();
     }
 
@@ -805,7 +915,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     protected long endingDurationMs() {
-        return mHistory == null ? 0 : mHistory.getEnding();
+        if (mHistory == null) return 0;
+        long ending = mHistory.endingAt(player().getDuration());
+        return ending == C.TIME_UNSET ? 0 : Math.max(0, ending);
     }
 
     @Override
@@ -821,14 +933,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void startPlayback(Result result, boolean useParse, long startPositionMs, MediaMetadata metadata) {
         ExternalPlayback.apply(result, getIntent());
-        // 离线回放：恢复下载时保存的容器 mimeType，并确保不触发二次解析（无网时解析必然失败）。
+        // 离线回放的播放源是「本地多集线路」，同一部剧可能混有 HLS / DASH，容器格式要按
+        // 正在播的这一集推断，不能沿用入口那集记下的 format：
         // 分片流的缓存命中完全依赖 mimeType 把 URI 识别成 HLS/DASH，否则会当普通 progressive 读取而一直加载。
-        // 老任务没保存 format 时再从 URI 推断；仍无法识别的交给离线只读缓存源快速报错，而不是无网等待。
         if (getIntent().getBooleanExtra("offline", false)) {
-            String offlineFormat = getIntent().getStringExtra("offline_format");
-            result.setFormat(com.fongmi.android.tv.download.VodDownloadResolver.normalizeFormat(offlineFormat, result.getRealUrl()));
+            result.setFormat(offlineFormat(result.getRealUrl()));
             result.setOffline(true);
             useParse = false;
+            // 选集已经按推送源那套身份恢复完了，这时候再把记录改写成「这部剧的这一集」，
+            // 之后播放中的进度保存、退出前那次保存都会落在这条正确的记录上。
+            applyOfflineIdentity(mHistory);
         }
         startPositionMs = ExternalPlayback.takePosition(getIntent(), startPositionMs);
         if (startWebPlayback(mBinding.video, result)) return;
@@ -838,11 +952,20 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public boolean preloadPlayback(Result result, long startPositionMs, MediaMetadata metadata, VodPlayRequest request) {
         if (getIntent().getBooleanExtra("offline", false)) {
-            String offlineFormat = getIntent().getStringExtra("offline_format");
-            result.setFormat(com.fongmi.android.tv.download.VodDownloadResolver.normalizeFormat(offlineFormat, result.getRealUrl()));
+            result.setFormat(offlineFormat(result.getRealUrl()));
             result.setOffline(true);
         }
         return !isWebPlayback(result) && player().preload(PlaySpec.from(result, getHistoryKey(), metadata).setEnding(endingDurationMs()), startPositionMs, request);
+    }
+
+    /**
+     * 离线回放的容器 mimeType：先按这一集的直链推断（HLS/DASH 的地址里都带 m3u8/mpd），
+     * 推断不出时退回下载任务里记下的 format，避免把分片流当 progressive 读而永远命中不了缓存。
+     */
+    private String offlineFormat(String url) {
+        String resolved = VodDownloadResolver.normalizeFormat(null, url);
+        if (!TextUtils.isEmpty(resolved)) return resolved;
+        return Objects.toString(getIntent().getStringExtra("offline_format"), "");
     }
 
     @Override
@@ -865,12 +988,34 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mHistory = history;
         mBinding.swipeLayout.setRefreshing(false);
         mBinding.progressLayout.showContent();
-        renderFallbackName(item.getName());
+        renderFallbackName(offlineName(item.getName()));
         App.removeCallbacks(mR4);
-        setArtwork(item.getPic());
+        // 推送源给剧集准备的是通用占位图（push_image），它会顶掉下载任务里带的真海报，
+        // 而这张图会被 setArtwork() 写进观看记录。离线回放优先用入口带来的剧照。
+        setArtwork(offlinePoster(item.getPic()));
+        // 记录里的剧名/线路/海报要在起播前就换成本剧那套：播放器顶栏的标题取自
+        // history.getVodName()，改晚了标题会先闪一遍推送源塞进来的那串「集名$直链」。
+        applyOfflineIdentity(history);
         checkKeepImg();
         setText(item);
         updateKeep();
+    }
+
+    /** 离线回放用入口带来的剧照（下载任务里存的剧照/海报），拿不到时才退回详情图。 */
+    private String offlinePoster(String fallback) {
+        if (!isOfflinePlayback()) return fallback;
+        String pic = getPic();
+        return TextUtils.isEmpty(pic) ? fallback : pic;
+    }
+
+    /**
+     * 离线回放的页面名同样取入口带来的剧名：推送源详情会把 id（一条多集线路清单）
+     * 当成剧名，直接用会把整串「集名$直链」写进标题与观看记录。
+     */
+    private String offlineName(String fallback) {
+        if (!isOfflinePlayback()) return fallback;
+        String title = getOfflineTitle();
+        return TextUtils.isEmpty(title) ? fallback : title;
     }
 
     @Override
@@ -882,7 +1027,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void renderVodMetadata(String name, String pic) {
         if (name.isEmpty() && pic.isEmpty()) return;
-        if (!name.isEmpty()) renderFallbackName(name);
+        if (!name.isEmpty()) renderFallbackName(offlineName(name));
         if (!pic.isEmpty()) setArtwork();
         updateKeep();
     }
@@ -917,6 +1062,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public void renderEpisodeSelection(Episode item) {
+        // 选中集变了，上下集按钮能不能用也跟着变（第一集没有上一集、最后一集没有下一集）
+        updatePrevNext();
         // 选了别的季的集：先把季标签切过去，再按下一页逻辑定位
         syncSeasonWithSelection();
         // 只刷当前页（最多 20 项）：以前对全部剧集做一次 range 变更，长剧集选中时会明显掉帧
@@ -957,7 +1104,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     public void renderHistory(History history) {
         mHistory = history;
         mBinding.control.action.opening.setContentDescription(getString(R.string.play_op) + " " + openingText(history.getOpening()));
-        mBinding.control.action.ending.setContentDescription(getString(R.string.play_ed) + " " + endingText(history.getEnding()));
+        mBinding.control.action.ending.setContentDescription(getString(R.string.play_ed) + " " + endingText(history.endingAt(player().getDuration())));
         setScale(getScale());
     }
 
@@ -979,11 +1126,24 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public void renderPlaybackMetadata(MediaMetadata metadata) {
-        if (isPlaybackCurrent()) player().setMetadata(metadata);
-        mBinding.control.title.setText(MediaItemFactory.getDisplayTitle(metadata));
+        MediaMetadata shown = offlineMetadata(metadata);
+        if (isPlaybackCurrent()) player().setMetadata(shown);
+        mBinding.control.title.setText(MediaItemFactory.getDisplayTitle(shown));
         mBinding.control.title.setSelected(true);
-        mBinding.control.subtitle.setText(metadata.subtitle);
-        mBinding.control.subtitle.setVisibility(TextUtils.isEmpty(metadata.subtitle) ? View.GONE : View.VISIBLE);
+        mBinding.control.subtitle.setText(shown == null ? "" : shown.subtitle);
+        mBinding.control.subtitle.setVisibility(shown == null || TextUtils.isEmpty(shown.subtitle) ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * 离线回放的顶栏标题（以及系统通知里的标题）：播放身份借的是推送源，它那边的「剧名」
+     * 就是那串「集名$缓存直链」，直接用会把 http 地址摆到标题上。这里统一换回入口带来的剧名，
+     * 集名仍然走副标题。
+     */
+    private MediaMetadata offlineMetadata(MediaMetadata metadata) {
+        if (metadata == null || !isOfflinePlayback()) return metadata;
+        String title = getOfflineTitle();
+        if (TextUtils.isEmpty(title) || title.contentEquals(metadata.title)) return metadata;
+        return metadata.buildUpon().setTitle(title).build();
     }
 
     @Override
@@ -1116,8 +1276,6 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     private void setEpisodeAdapter(List<Episode> items) {
         mBinding.control.action.episodes.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
-        mBinding.control.next.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
-        mBinding.control.prev.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
         mBinding.reverse.setVisibility(items.size() < 2 ? View.GONE : View.VISIBLE);
         mBinding.episodePanel.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.more.setVisibility(items.size() < 10 ? View.GONE : View.VISIBLE);
@@ -1132,6 +1290,24 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         mSeasonAdapter.setSelected(selected < 0 ? 0 : selected);
         applySeasonFilter();
         scrollEpisodeSelection();
+        updatePrevNext();
+    }
+
+    /**
+     * 上下集按钮按「能不能切」逐个决定可见性：整表只有一集时两个都藏起来，
+     * 停在第一集时没有上一集、停在最后一集时没有下一集，不必让按钮点了只弹「没有下一集」。
+     */
+    private void updatePrevNext() {
+        int size = mEpisodeItems.size();
+        int index = -1;
+        for (int i = 0; i < size; i++) {
+            if (!mEpisodeItems.get(i).isSelected()) continue;
+            index = i;
+            break;
+        }
+        boolean ready = size >= 2 && index >= 0;
+        mBinding.control.prev.setVisibility(ready && index > 0 ? View.VISIBLE : View.GONE);
+        mBinding.control.next.setVisibility(ready && index < size - 1 ? View.VISIBLE : View.GONE);
     }
 
     /** 当前选中集落在第几段；没有选中集或切不开时返回 -1。 */
@@ -1413,35 +1589,28 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         return true;
     }
 
-    private void onEnding() {
-        long position = player().getPosition();
-        long duration = player().getDuration();
-        if (player().canSetEnding(position, duration)) setEnding(position);
-        setR1Callback();
-    }
-
     private boolean onEndingReset() {
         setR1Callback();
-        setEnding(History.AUTO_SKIP);
+        setEndingRemaining(0);
         return true;
     }
 
-    private void setEnding(long ending) {
-        mVod.setEnding(ending);
-        String text = endingText(ending);
+    /**
+     * 片尾统一按「离结尾还有多久」写入：面板给的是本集时间轴上的绝对位置，
+     * 这里换算成剩余时长再落库，换到更长/更短的集时才按同一个片尾时长对齐。
+     */
+    private void setEndingRemaining(long remainingMs) {
+        if (mVod == null) return;
+        mVod.setEndingRemaining(remainingMs);
+        long duration = player().getDuration();
+        long at = remainingMs <= 0 || duration <= 0 ? 0 : Math.max(0, duration - remainingMs);
+        String text = endingText(at);
         mBinding.control.action.ending.setContentDescription(getString(R.string.play_ed) + " " + text);
         Notify.show(getString(R.string.play_ed) + " " + text);
     }
 
     private String endingText(long ending) {
-        return ending <= 0 ? getString(R.string.play_ed) : Util.timeMs(ending);
-    }
-
-    private void onOpening() {
-        long position = player().getPosition();
-        long duration = player().getDuration();
-        if (player().canSetOpening(position, duration)) setOpening(position);
-        setR1Callback();
+        return ending <= 0 ? getString(R.string.play_trim_unset) : Util.timeMs(ending);
     }
 
     private boolean onOpeningReset() {
@@ -1451,6 +1620,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private void setOpening(long opening) {
+        if (mVod == null) return;
         mVod.setOpening(opening);
         String text = openingText(opening);
         mBinding.control.action.opening.setContentDescription(getString(R.string.play_op) + " " + text);
@@ -1458,7 +1628,91 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     }
 
     private String openingText(long opening) {
-        return opening <= 0 ? getString(R.string.play_op) : Util.timeMs(opening);
+        return opening <= 0 ? getString(R.string.play_trim_unset) : Util.timeMs(opening);
+    }
+
+    /**
+     * 片头 / 片尾按钮：单击看「已设置的提示」，未设置或双击才进设置面板。
+     *
+     * <p>双击与单击混在一个按钮上，必须交给 {@link GestureDetector} 区分，
+     * 否则第二下会被当成「又设一次位置」。</p>
+     */
+    private void bindTrimGesture(View view, boolean opening) {
+        GestureDetector detector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDown(@NonNull MotionEvent e) {
+                return true;
+            }
+
+            @Override
+            public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {
+                onTrimTap(opening, false);
+                return true;
+            }
+
+            @Override
+            public boolean onDoubleTap(@NonNull MotionEvent e) {
+                onTrimTap(opening, true);
+                return true;
+            }
+
+            @Override
+            public void onLongPress(@NonNull MotionEvent e) {
+                // 长按仍是「清除」：老用户习惯保留，避免只能靠拖回最左端清空。
+                if (opening) onOpeningReset();
+                else onEndingReset();
+            }
+        });
+        view.setOnTouchListener((v, event) -> {
+            detector.onTouchEvent(event);
+            return true;
+        });
+    }
+
+    /** 单击：已设置就报时间，没设置才开面板；双击：无论是否设置都开面板。 */
+    private void onTrimTap(boolean opening, boolean fromDouble) {
+        setR1Callback();
+        long value = 0;
+        if (mHistory != null) value = opening ? mHistory.getOpening() : mHistory.endingAt(player().getDuration());
+        if (!fromDouble && value > 0) {
+            Notify.show(getString(opening ? R.string.play_op_saved : R.string.play_ed_saved, Util.timeMs(value)));
+            return;
+        }
+        showTrimPanel();
+    }
+
+    /** 开面板前先暂停：改片头片尾时画面停在原地，才好对着位置拖。 */
+    private void showTrimPanel() {
+        long duration = player().getDuration();
+        if (duration <= 0) {
+            Notify.show(getString(R.string.play_trim_no_duration));
+            return;
+        }
+        if (player().isPlaying()) controller().pause();
+        long ending = mHistory == null ? 0 : mHistory.endingAt(duration);
+        PlayTrimDialog.create()
+                .params(duration,
+                        mHistory == null ? 0 : mHistory.getOpening(),
+                        ending == C.TIME_UNSET ? 0 : ending)
+                .listener(this)
+                .show(this);
+    }
+
+    @Override
+    public void onTrimOpening(long positionMs) {
+        // 面板把「拖回最左端」当清除，这里换成播放器认的 AUTO_SKIP，避免留下一个 0 秒的自定义片头。
+        setOpening(positionMs <= 0 ? History.AUTO_SKIP : positionMs);
+    }
+
+    @Override
+    public void onTrimEnding(long positionMs) {
+        // 面板给的是本集时间轴上的结束点，换成「离结尾还有多久」再存。
+        long duration = player().getDuration();
+        if (positionMs <= 0 || duration <= 0 || positionMs >= duration) {
+            setEndingRemaining(0);
+            return;
+        }
+        setEndingRemaining(duration - positionMs);
     }
 
     private void onEpisodes() {
@@ -1692,6 +1946,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
         if (!isWebPlaybackActive() && !isPlaybackCurrent()) return;
         long position = getActivePlaybackPosition();
         long duration = getActivePlaybackDuration();
+        applyOfflineIdentity(mHistory);
         if (mVod != null) mVod.saveHistory(exit, System.currentTimeMillis(), position, duration);
     }
 

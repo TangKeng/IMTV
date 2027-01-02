@@ -25,6 +25,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.player.exo.ExoMediaSourceFactory;
 import com.fongmi.android.tv.setting.DownloadSetting;
+import com.fongmi.android.tv.utils.EpisodeLabel;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Auth;
 
@@ -307,15 +308,23 @@ public final class VodDownload {
      * @param removed 本次已请求删除的任务 id
      */
     public static void clearHistoryIfEmpty(Group group, Collection<String> removed) {
-        if (group == null || TextUtils.isEmpty(group.vodId)) return;
+        if (group == null) return;
+        // 一行可能横跨多个站点源，逐个源判断：某个源一份缓存都不剩，才清它那一条观看记录。
+        Map<String, String> sources = new LinkedHashMap<>();
+        for (Download item : group.items) {
+            Meta meta = meta(item.request.data);
+            if (TextUtils.isEmpty(meta.vodId)) continue;
+            sources.put(meta.siteKey == null ? "" : meta.siteKey, meta.vodId);
+        }
+        if (sources.isEmpty()) return;
         for (Download download : get().getAllLive()) {
             if (removed != null && removed.contains(download.request.id)) continue;
             Meta meta = meta(download.request.data);
-            if (!group.vodId.equals(meta.vodId)) continue;
-            if (!TextUtils.isEmpty(group.siteKey) && !group.siteKey.equals(meta.siteKey)) continue;
-            return;
+            String key = meta.siteKey == null ? "" : meta.siteKey;
+            if (meta.vodId.equals(sources.get(key))) sources.remove(key);
+            if (sources.isEmpty()) return;
         }
-        History.clear(group.siteKey, group.vodId);
+        for (Map.Entry<String, String> entry : sources.entrySet()) History.clear(entry.getKey(), entry.getValue());
     }
 
     /** 查询全部任务（含已完成），按添加时间倒序。 */
@@ -395,13 +404,58 @@ public final class VodDownload {
         return com.github.catvod.utils.Crypto.md5((key == null ? "" : key) + "|" + (episodeUrl == null ? "" : episodeUrl));
     }
 
+    /** 集号的数字形式：{@code 第12集 → 12}，名字里抠不出集号时返回 -1（排序时排最后）。 */
+    public static int episodeNumber(String episodeName) {
+        int number = EpisodeLabel.numberOf("", episodeName);
+        return number > 0 ? number : -1;
+    }
+
     /**
-     * 分组 id：站点源 + 剧名。同一个站点源的同一部剧归为同一个下载项。
-     * 每个下载项以「站点源加剧名」作为 ID。
+     * 某部剧已经下载完成的集，按集号升序排列（集号取不到的排在最后，同号按入队先后）。
+     *
+     * <p>离线播放把这一组集当成一条「只有本地直链」的线路交给播放器，上下集与自动连播
+     * 就都落在「本机已下载的那几集」范围内，不会跳出到没下载的集。</p>
+     */
+    public static List<Download> completedEpisodes(String groupId) {
+        List<Download> result = new ArrayList<>();
+        for (Download item : get().getAllLive()) {
+            if (item.state != Download.STATE_COMPLETED) continue;
+            if (!groupIdOf(meta(item.request.data)).equals(groupId)) continue;
+            result.add(item);
+        }
+        result.sort((a, b) -> {
+            int left = episodeNumber(meta(a.request.data).episodeName);
+            int right = episodeNumber(meta(b.request.data).episodeName);
+            if (left < 0 && right < 0) return Long.compare(a.startTimeMs, b.startTimeMs);
+            if (left < 0) return 1;
+            if (right < 0) return -1;
+            if (left != right) return Integer.compare(left, right);
+            return Long.compare(a.startTimeMs, b.startTimeMs);
+        });
+        return result;
+    }
+
+    /**
+     * 分组 id：剧名（去首尾空白、连续空白压成一个）。
+     *
+     * <p>同一部剧可能先后从不同站点源下过（换点播地址、某个源缺集再换源补），
+     * 这些集在本机是不同任务，但对用户就是同一部剧，列表里必须只占一行，
+     * 所以分组键不再带站点源。源信息仍留在每个任务自己的 meta 里：
+     * 播放、删除、大小统计都按单集走，「继续下载」这类需要整季列表的动作再由
+     * {@link Group#electPrimary()} 选出的主源承担。</p>
      */
     public static String groupIdOf(Meta meta) {
-        String key = meta.siteKey.isEmpty() ? meta.siteName : meta.siteKey;
-        return (key == null ? "" : key) + "|" + (meta.title == null ? "" : meta.title);
+        String title = normalizeTitle(meta.title);
+        if (!title.isEmpty()) return title;
+        // 没有剧名的任务（极少见）退回「站点源 + 剧集 id」，避免把所有无名任务并成一组
+        String key = meta.siteKey == null || meta.siteKey.isEmpty() ? meta.siteName : meta.siteKey;
+        return "?|" + (key == null ? "" : key) + "|" + (meta.vodId == null ? "" : meta.vodId);
+    }
+
+    /** 剧名归一：全角空格按半角处理，去掉首尾空白并压缩中间连续空白。 */
+    private static String normalizeTitle(String title) {
+        if (title == null || title.isEmpty()) return "";
+        return title.replace('\u3000', ' ').trim().replaceAll("\\s+", " ");
     }
 
     /** 缓存占用字节数：统计所有已完成任务的实际写入量。 */
@@ -420,18 +474,18 @@ public final class VodDownload {
     }
 
     /**
-     * 下载项分组：以「站点源 + 剧名」为 ID，把同剧各集聚合到一起。
+     * 下载项分组：以「剧名」为 ID，把同剧各集聚合到一起（跨站点源合并成一行）。
      */
     public static final class Group {
         public final String id;
         public final String title;
-        public final String siteName;
-        public final String pic;
-        public final String siteKey;
-        public final String vodId;
-        public final boolean builtin;
-        public final String flag;
-        public final int total;
+        public String siteName;
+        public String pic;
+        public String siteKey;
+        public String vodId;
+        public boolean builtin;
+        public String flag;
+        public int total;
         public final List<Download> items = new ArrayList<>();
 
         Group(Meta meta) {
@@ -444,6 +498,34 @@ public final class VodDownload {
             this.builtin = meta.builtin;
             this.flag = meta.flag;
             this.total = meta.total;
+        }
+
+        /**
+         * 跨源合并后要挑一个「主源」：集数最多的那个源。它只服务于需要重新拉整季列表的动作
+         * （下载到本地 / 继续下载），播放、删除、统计都不依赖它。
+         */
+        void electPrimary() {
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            Map<String, Meta> metas = new HashMap<>();
+            for (Download item : items) {
+                Meta meta = meta(item.request.data);
+                String key = (meta.siteKey == null ? "" : meta.siteKey) + "|" + (meta.vodId == null ? "" : meta.vodId);
+                counts.merge(key, 1, Integer::sum);
+                metas.putIfAbsent(key, meta);
+            }
+            String best = null;
+            for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+                if (best == null || entry.getValue() > counts.get(best)) best = entry.getKey();
+            }
+            Meta meta = best == null ? null : metas.get(best);
+            if (meta == null) return;
+            this.siteKey = meta.siteKey;
+            this.siteName = meta.siteName;
+            this.vodId = meta.vodId;
+            this.flag = meta.flag;
+            this.builtin = meta.builtin;
+            if (this.pic == null || this.pic.isEmpty()) this.pic = meta.pic;
+            this.total = Math.max(this.total, meta.total);
         }
 
         public int doneCount() {
@@ -474,7 +556,7 @@ public final class VodDownload {
         }
     }
 
-    /** 按「站点源 + 剧名」把下载任务聚合成下载项。 */
+    /** 按「剧名」把下载任务聚合成下载项，同一部剧不论来自几个站点源都只出一行。 */
     public static List<Group> group(List<Download> downloads) {
         Map<String, Group> map = new LinkedHashMap<>();
         for (Download download : downloads) {
@@ -486,6 +568,7 @@ public final class VodDownload {
             }
             group.items.add(download);
         }
+        for (Group group : map.values()) group.electPrimary();
         return new ArrayList<>(map.values());
     }
 }

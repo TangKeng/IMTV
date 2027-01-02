@@ -6,8 +6,9 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp">
 
-    <!-- 底层：左滑露出的删除面板 -->
+    <!-- 底层：左滑露出的删除面板（仅已下载标签页可见，下载中标签页整块隐藏，避免抢走右侧按钮的点击） -->
     <FrameLayout
+        android:id="@+id/deletePanel"
         android:layout_width="78dp"
         android:layout_height="match_parent"
         android:layout_gravity="end|center_vertical"

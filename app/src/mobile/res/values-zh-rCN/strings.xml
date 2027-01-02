@@ -85,6 +85,8 @@
     <string name="cache_action">缓存</string>
     <string name="cache_adding">正在加入 %1$d 集…</string>
     <string name="cache_added">已加入 %1$d 集</string>
+    <string name="cache_queued_already">%1$s 已在下载队列</string>
+    <string name="cache_downloaded_already">%1$s 已下载完成</string>
     <string name="cache_failed">缓存失败：%1$s</string>
     <string name="cache_manage">下载管理</string>
     <string name="cache_empty">暂无下载剧集</string>
@@ -139,6 +141,7 @@
     <string name="download_view">查看</string>
         <string name="download_total_speed">总速率 %1$s · %2$d 个队列</string>
     <string name="download_episodes_progress">已下载 %1$d/%2$d</string>
+    <string name="download_progress_percent">（%1$d%%）</string>
     <string name="setting_cache_clear_confirm">确定清理应用缓存？将删除临时文件。</string>
     <string name="episode_range">%1$d-%2$d</string>
     <string name="play_episode_page">第 %1$d/%2$d 页</string>
@@ -219,4 +222,24 @@
     <string name="download_setting_dir_change_title">更改存放位置</string>
     <string name="download_setting_dir_change_message">下载内容将保存到 %1$s。更改后已下载的内容会被清除，需要重新下载。</string>
     <string name="download_setting_dir_changed">存放位置已更新</string>
+    <!-- 片头 / 片尾侧滑面板 -->
+    <string name="play_trim_title">片头片尾</string>
+    <string name="play_op_note">从左往右拖到正片开始的位置，之后每集开播都会自动跳过这段片头。</string>
+    <string name="play_ed_note">从右往左拖：滑块停在最右端表示不设片尾，往左拖出多少就从结尾往前跳过多少。</string>
+    <string name="play_trim_hint">拖动只是预览，按右上角的「保存」并确认后才会生效；片头拖回最左、片尾拖回最右就是取消设置。</string>
+    <string name="play_trim_unset">未设置</string>
+    <string name="play_trim_no_duration">还没拿到本集时长，稍后再试</string>
+    <string name="play_trim_save">保存</string>
+    <string name="play_trim_reset">恢复原设置</string>
+    <string name="play_trim_confirm_title">保存片头片尾设置</string>
+    <string name="play_trim_confirm_note">保存后立即生效，之后播这一部的其他集也会沿用这套设置。</string>
+    <string name="play_trim_confirm_op">片头：%1$s</string>
+    <string name="play_trim_confirm_ed">片尾：%1$s</string>
+    <string name="play_op_saved">片头已设置：%1$s</string>
+    <string name="play_ed_saved">片尾已设置：%1$s</string>
+    <string name="play_op_limit">片头只能设在前 %1$s 以内</string>
+    <string name="play_ed_limit">片尾只能设在结尾前 %1$s 以内</string>
+    <!-- 我的下载弹窗：编辑态批量操作 -->
+    <string name="download_resume_all">全部开始</string>
+    <string name="download_pause_all">全部暂停</string>
 </resources>

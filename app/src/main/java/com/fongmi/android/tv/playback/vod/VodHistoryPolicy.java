@@ -105,12 +105,24 @@ public class VodHistoryPolicy {
 
     public void updateEpisode(History history, Flag flag, Episode episode, boolean matchId) {
         if (history == null || flag == null || episode == null) return;
-        boolean match = matchId ? episode.getUrl().equals(history.getEpisodeUrl()) : matchesEpisode(history, flag, episode);
+        boolean match = matchId ? matchesExplicit(history, episode) : matchesEpisode(history, flag, episode);
         if (!match) history.setPosition(C.TIME_UNSET);
         if (!match) history.setDuration(C.TIME_UNSET);
         history.setVodFlag(flag.getFlag());
         history.setVodRemarks(episode.getName());
         history.setEpisodeUrl(episode.getUrl());
+    }
+
+    /**
+     * 显式点播（playId 或播放页点选集）时判断「记录里的这一集」是不是用户点的这一集。
+     *
+     * <p>先按地址精确判断；地址对不上时再按集名兜底：离线回放播的是本机缓存直链，
+     * 而这条记录可能是上次在线看同一集时写的（存的是站点剧集地址），两者永远不相等，
+     * 只比地址会让「在线看了一半、再去已下载点同一集」从头开始播。</p>
+     */
+    private boolean matchesExplicit(History history, Episode episode) {
+        if (episode.getUrl().equals(history.getEpisodeUrl())) return true;
+        return !TextUtils.isEmpty(episode.getName()) && episode.matchesName(history.getEpisode());
     }
 
     private boolean matchesEpisode(History history, Flag flag, Episode episode) {

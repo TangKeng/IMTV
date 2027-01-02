@@ -85,6 +85,8 @@
     <string name="cache_action">Cache</string>
     <string name="cache_adding">Queuing %1$d episodes…</string>
     <string name="cache_added">Queued %1$d episodes</string>
+    <string name="cache_queued_already">%1$s is already in the download queue</string>
+    <string name="cache_downloaded_already">%1$s is already downloaded</string>
     <string name="cache_failed">Failed to cache: %1$s</string>
     <string name="cache_manage">Download manager</string>
     <string name="cache_empty">No downloaded episodes</string>
@@ -139,6 +141,7 @@
     <string name="download_view">View downloaded</string>
         <string name="download_total_speed">Total %1$s · %2$d queues</string>
     <string name="download_episodes_progress">%1$d/%2$d downloaded</string>
+    <string name="download_progress_percent"> (%1$d%%)</string>
     <string name="setting_cache_clear_confirm">Clear app cache? Temporary files will be removed.</string>
     <string name="episode_range">%1$d-%2$d</string>
     <string name="play_episode_page">Page %1$d/%2$d</string>
@@ -219,4 +222,24 @@
     <string name="download_setting_dir_change_title">Change save location</string>
     <string name="download_setting_dir_change_message">Downloads will be saved to %1$s. Existing downloads will be cleared and must be downloaded again.</string>
     <string name="download_setting_dir_changed">Save location updated</string>
+    <!-- 片头 / 片尾侧滑面板 -->
+    <string name="play_trim_title">Opening &amp; ending</string>
+    <string name="play_op_note">Drag right from the left end to where the main content starts; each new episode then skips this opening.</string>
+    <string name="play_ed_note">Drag left from the right end: the thumb at the far right means no ending, and the distance you drag left is skipped from the end.</string>
+    <string name="play_trim_hint">Dragging only previews the change. Tap Save at the top right and confirm to apply it; drag the opening back to the far left or the ending back to the far right to clear.</string>
+    <string name="play_trim_unset">Not set</string>
+    <string name="play_trim_no_duration">Duration is not ready yet, try again in a moment</string>
+    <string name="play_trim_save">Save</string>
+    <string name="play_trim_reset">Restore previous</string>
+    <string name="play_trim_confirm_title">Save opening &amp; ending</string>
+    <string name="play_trim_confirm_note">Applies right away and is reused for the other episodes of this title.</string>
+    <string name="play_trim_confirm_op">Opening: %1$s</string>
+    <string name="play_trim_confirm_ed">Ending: %1$s</string>
+    <string name="play_op_saved">Opening set: %1$s</string>
+    <string name="play_ed_saved">Ending set: %1$s</string>
+    <string name="play_op_limit">Opening can only be set within the first %1$s</string>
+    <string name="play_ed_limit">Ending can only be set within the last %1$s</string>
+    <!-- My downloads dialog: bulk actions in edit mode -->
+    <string name="download_resume_all">Start all</string>
+    <string name="download_pause_all">Pause all</string>
 </resources>

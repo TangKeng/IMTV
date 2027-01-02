@@ -284,7 +284,8 @@ public class VodPlaybackController {
 
     private void startPlayback(Result result, long startPositionMs, Episode episode) {
         MediaMetadata metadata = publishPlaybackMetadata(episode);
-        host.setPlaybackEnding(state.getHistory() == null ? 0 : state.getHistory().getEnding());
+        // 本集真实时长这会儿还没拿到，片尾先不下发；onTimeChanged 第一帧会按真实时长换算再推给播放器。
+        host.setPlaybackEnding(0);
         host.startPlayback(result, state.isUseParse(), startPositionMs, metadata);
         if (!keepPaused) return;
         keepPaused = false;
@@ -572,9 +573,12 @@ public class VodPlaybackController {
         if (request == null) return;
         preloader.onTimeChanged();
         History history = currentHistory();
-        host.setPlaybackEnding(history == null ? 0 : history.getEnding());
+        // 旧数据（绝对位置）在拿到本集真实时长后自愈成「剩余时长」口径，之后播更长的集才对得上。
+        if (history != null && duration > 0) history.normalizeEnding(duration);
+        long ending = history == null ? C.TIME_UNSET : history.endingAt(duration);
+        host.setPlaybackEnding(ending == C.TIME_UNSET || ending <= 0 ? 0 : ending);
         historyPolicy.updateProgress(history, time, position, duration);
-        if (history != null && duration > 0 && history.getEnding() > 0 && position >= history.getEnding()) {
+        if (ending != C.TIME_UNSET && ending > 0 && position >= ending) {
             skipEnding(history, duration, request);
             return;
         }
@@ -646,10 +650,10 @@ public class VodPlaybackController {
         if (state.getPlayingRequest() != null) preloader.update(state.getQuality());
     }
 
-    public void setEnding(long ending) {
-        if (state.getHistory() != null) state.getHistory().setEnding(ending);
+    /** 片尾：参数是「离结尾还有多久」，0 表示取消片尾（落库按剩余时长编码，跨集复用）。 */
+    public void setEndingRemaining(long remainingMs) {
+        if (state.getHistory() != null) state.getHistory().setEndingRemaining(remainingMs);
         clearSkipState();
-        host.setPlaybackEnding(ending);
     }
 
     public void setScale(int scale) {

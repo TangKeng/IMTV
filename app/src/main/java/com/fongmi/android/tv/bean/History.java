@@ -261,12 +261,61 @@ public class History implements Diffable<History> {
         this.opening = opening;
     }
 
+    /**
+     * Room / 序列化要用的原始值：{@code >0} 是旧版本留下的绝对位置，{@code < -1} 是剩余时长编码，
+     * {@code -1} 与 {@link C#TIME_UNSET} 表示未设置。业务代码一律走下面这组语义方法，别再直接读写。
+     */
+    @Deprecated
     public long getEnding() {
         return ending;
     }
 
+    @Deprecated
     public void setEnding(long ending) {
         this.ending = ending;
+    }
+
+    /**
+     * 片尾存的是「离结尾还有多久」，不是「时间轴上的某个点」。
+     *
+     * <p>同一部剧各集时长可能差很多（30 分钟的短剧和 100 分钟的正片混在一起），
+     * 用户在面板上拖到 25:00 想表达的是「片尾 5 分钟」，所以这里把剩余毫秒取负落库
+     * （-300000），播放时按当前集的时长换算成绝对位置。旧版本按绝对位置存的正数继续兼容。
+     * {@link #AUTO_SKIP} 与 {@link C#TIME_UNSET} 仍然表示未设置。</p>
+     *
+     * <p>字段只有这一组语义方法能碰：原始值不要再往外暴露，免得有人按老口径直接读。</p>
+     */
+    public boolean hasEnding() {
+        return TrimEnding.isSet(ending);
+    }
+
+    /** 换算成本集时间轴上的结束位置；未设置或本集时长未知时返回 {@link C#TIME_UNSET}。 */
+    public long endingAt(long durationMs) {
+        return TrimEnding.endAt(ending, durationMs);
+    }
+
+    /** 片尾时长（剩余毫秒）：面板与文案都用它，未设置返回 0。 */
+    public long getEndingRemaining(long durationMs) {
+        return TrimEnding.remaining(ending, durationMs);
+    }
+
+    public void setEndingRemaining(long remainingMs) {
+        ending = TrimEnding.encode(remainingMs);
+    }
+
+    public void clearEnding() {
+        ending = AUTO_SKIP;
+    }
+
+    /**
+     * 旧数据自愈：以前按绝对位置存下的片尾，在拿到本集真实时长后改写成剩余时长的口径，
+     * 之后播更长的集也能按「结尾前 N 分钟」对齐。返回是否发生了改写。
+     */
+    public boolean normalizeEnding(long durationMs) {
+        long next = TrimEnding.normalize(ending, durationMs);
+        if (next == ending) return false;
+        ending = next;
+        return true;
     }
 
     public long getPosition() {
@@ -376,7 +425,7 @@ public class History implements Diffable<History> {
     }
 
     private void copyTo(History item) {
-        if (getEnding() != C.TIME_UNSET) item.setEnding(getEnding());
+        if (hasEnding()) item.ending = ending;
         if (getOpening() != C.TIME_UNSET) item.setOpening(getOpening());
     }
 
@@ -421,7 +470,7 @@ public class History implements Diffable<History> {
     private History mergeFrom(List<History> items, boolean force) {
         List<History> matches = items.stream().filter(item -> item.shouldMerge(this, force)).toList();
         if (matches.isEmpty()) return this;
-        if (getEnding() == C.TIME_UNSET) setEnding(matches.get(0).getEnding());
+        if (!hasEnding()) ending = matches.get(0).ending;
         if (getOpening() == C.TIME_UNSET) setOpening(matches.get(0).getOpening());
         matches.forEach(History::delete);
         return this;

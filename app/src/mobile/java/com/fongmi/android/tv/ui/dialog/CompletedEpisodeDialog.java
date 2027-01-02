@@ -61,7 +61,7 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
     @Override
     protected void initView() {
         for (Download item : group.items) if (item.state == Download.STATE_COMPLETED) done.add(item);
-        done.sort(Comparator.comparingInt(a -> number(VodDownload.meta(a.request.data).episodeName)));
+        done.sort(Comparator.comparingInt(this::sortKey));
         binding.recycler.setLayoutManager(new GridLayoutManager(requireContext(), PlayerSetting.getDownloadColumn()));
         binding.recycler.setAdapter(new Adapter());
         binding.count.setText(String.valueOf(done.size()));
@@ -123,20 +123,16 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
                 }).show();
     }
 
-    private int number(String episodeName) {
-        String digits = episodeName == null ? "" : episodeName.replaceAll("\\D+", "");
-        try {
-            return digits.isEmpty() ? Integer.MAX_VALUE : Integer.parseInt(digits);
-        } catch (NumberFormatException e) {
-            return Integer.MAX_VALUE;
-        }
+    /** 排序键：集号取不到的排最后；格子上的数字直接展示集号，取不到时退回列表序号。 */
+    private int sortKey(Download item) {
+        int number = VodDownload.episodeNumber(VodDownload.meta(item.request.data).episodeName);
+        return number < 0 ? Integer.MAX_VALUE : number;
     }
 
     private void play(Download item) {
         VodDownload.Meta meta = VodDownload.meta(item.request.data);
-        String name = meta.episodeName.isEmpty() ? group.title : meta.episodeName;
         dismiss();
-        VideoActivity.startOfflinePortrait(requireActivity(), item.request.uri.toString(), name, group.pic, meta.headers, meta.format);
+        VideoActivity.startOfflinePortrait(requireActivity(), item.request.uri.toString(), group.title, group.pic, meta);
     }
 
     private class Adapter extends androidx.recyclerview.widget.RecyclerView.Adapter<Adapter.Holder> {
@@ -152,7 +148,8 @@ public class CompletedEpisodeDialog extends BaseBottomSheetDialog {
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             Download item = done.get(position);
             String episodeName = VodDownload.meta(item.request.data).episodeName;
-            holder.text.setText(String.valueOf(number(episodeName) == Integer.MAX_VALUE ? position + 1 : number(episodeName)));
+            int number = VodDownload.episodeNumber(episodeName);
+            holder.text.setText(String.valueOf(number < 0 ? position + 1 : number));
             holder.delete.setVisibility(editing ? View.VISIBLE : View.GONE);
             holder.delete.setOnClickListener(v -> confirmDelete(item));
             holder.itemView.setOnClickListener(v -> {

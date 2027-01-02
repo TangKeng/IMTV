@@ -73,14 +73,22 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
     private final DownloadManager.Listener listener = new DownloadManager.Listener() {
         @Override
         public void onDownloadChanged(DownloadManager manager, Download download, Exception error) {
-            if (binding != null && isAdded()) requireActivity().runOnUiThread(DownloadManageDialog.this::refresh);
+            postRefresh();
         }
 
         @Override
         public void onDownloadRemoved(DownloadManager manager, Download download) {
-            if (binding != null && isAdded()) requireActivity().runOnUiThread(DownloadManageDialog.this::refresh);
+            postRefresh();
         }
     };
+
+    /** 下载回调来自后台线程：统一转到主线程，弹窗已经不在前台时直接丢掉，别在回调里碰 Activity。 */
+    private void postRefresh() {
+        if (binding == null) return;
+        handler.post(() -> {
+            if (binding != null && isAdded()) refresh();
+        });
+    }
 
     public static DownloadManageDialog create(VodDownload.Group group) {
         DownloadManageDialog dialog = new DownloadManageDialog();
@@ -121,6 +129,7 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
         binding.stats.setText(getString(R.string.download_episodes_total, group.episodeTotal()) + "  |  "
                 + getString(R.string.download_episodes_done, group.doneCount()));
         binding.delete.setVisibility(View.GONE);
+        binding.bulkToggle.setVisibility(View.GONE);
         if (completedOnly) {
             binding.title.setText(R.string.download_tab_completed);
             binding.edit.setVisibility(View.GONE);
@@ -150,6 +159,7 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
         binding.edit.setOnClickListener(v -> toggleEdit());
         binding.delete.setOnClickListener(v -> confirmDeleteSelected());
         binding.continueDownload.setOnClickListener(v -> continueDownload());
+        binding.bulkToggle.setOnClickListener(v -> toggleBulk());
     }
 
     private void watch() {
@@ -161,12 +171,63 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
         VideoActivity.start(requireActivity(), group.siteKey, group.vodId, group.title, group.pic);
     }
 
+    /**
+     * 编辑态：行内的暂停 / 删除、以及「继续下载」都让位给批量操作，
+     * 否则一手点多集选中、一手又点出单集暂停，很容易误触。
+     */
     private void toggleEdit() {
         editing = !editing;
         selected.clear();
         binding.edit.setText(editing ? R.string.download_done : R.string.download_edit);
         binding.delete.setVisibility(editing ? View.VISIBLE : View.GONE);
+        // 剧名区右侧那一个动作位：编辑态换成「全部开始/全部暂停」，普通态还原「继续下载」。
+        binding.bulkToggle.setVisibility(editing ? View.VISIBLE : View.GONE);
+        binding.continueDownload.setVisibility(editing ? View.GONE : View.VISIBLE);
+        updateBulkToggle();
         adapter.notifyDataSetChanged();
+    }
+
+    /** 本剧是否还有在跑的任务（没被暂停、也没完成）。 */
+    private boolean hasRunning() {
+        for (Download snapshot : group.items) {
+            Download item = VodDownload.get().findLive(snapshot.request.id);
+            if (item == null || item.state == Download.STATE_COMPLETED) continue;
+            if (item.stopReason == 0 && (item.state == Download.STATE_DOWNLOADING || item.state == Download.STATE_QUEUED)) return true;
+        }
+        return false;
+    }
+
+    /** 同一个按钮两副面孔：还有在跑的就显示「全部暂停」，全停了才显示「全部开始」。 */
+    private void updateBulkToggle() {
+        if (binding == null) return;
+        binding.bulkToggle.setText(hasRunning() ? R.string.download_pause_all : R.string.download_resume_all);
+    }
+
+    private void toggleBulk() {
+        if (hasRunning()) pauseAll();
+        else resumeAll();
+    }
+
+    /** 全部开始：本剧里所有未完成的任务都往队列里推，已完成的跳过。 */
+    private void resumeAll() {
+        for (Download snapshot : group.items) {
+            // 快照里的 state 可能是上一秒的，按实时任务判断才不会对已完成项动手。
+            Download item = VodDownload.get().findLive(snapshot.request.id);
+            if (item == null || item.state == Download.STATE_COMPLETED) continue;
+            if (item.state == Download.STATE_FAILED) VodDownload.get().retry(item.request.id);
+            else VodDownload.get().resume(item.request.id);
+        }
+        refresh();
+    }
+
+    /** 全部暂停：只停本剧未完成的任务，别把其他剧的队列一起停掉。 */
+    private void pauseAll() {
+        for (Download snapshot : group.items) {
+            Download item = VodDownload.get().findLive(snapshot.request.id);
+            if (item == null || item.state == Download.STATE_COMPLETED) continue;
+            VodDownload.get().pause(item.request.id);
+        }
+        refresh();
     }
 
     private void confirmDeleteSelected() {
@@ -266,6 +327,7 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
         episodeDuplicates = EpisodeLabel.duplicatesOfNames(names);
         binding.stats.setText(getString(R.string.download_episodes_total, group.episodeTotal()) + "  |  "
                 + getString(R.string.download_episodes_done, group.doneCount()));
+        updateBulkToggle();
         adapter.notifyDataSetChanged();
     }
 
@@ -329,7 +391,9 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
 
             holder.toggle.setImageResource(play ? R.drawable.ic_download_play : R.drawable.ic_download_pause);
             holder.toggle.setContentDescription(getString(play ? R.string.download_resume : R.string.download_pause));
-            holder.toggle.setVisibility(done ? View.GONE : View.VISIBLE);
+            // 编辑态整行只用来勾选，单行的暂停 / 删除先收起来，避免和批量操作抢点击。
+            holder.toggle.setVisibility(editing || done ? View.GONE : View.VISIBLE);
+            holder.delete.setVisibility(editing ? View.GONE : View.VISIBLE);
             holder.itemView.setAlpha(editing && selected.contains(item.request.id) ? 0.6f : 1f);
 
             holder.toggle.setOnClickListener(v -> toggleDownload(item));
@@ -402,8 +466,7 @@ public class DownloadManageDialog extends BaseBottomSheetDialog {
             VideoActivity.start(requireActivity(), group.siteKey, vod, null);
             return;
         }
-        String name = meta.episodeName.isEmpty() ? group.title : meta.episodeName;
         dismiss();
-        VideoActivity.startOfflinePortrait(requireActivity(), item.request.uri.toString(), name, group.pic, meta.headers, meta.format);
+        VideoActivity.startOfflinePortrait(requireActivity(), item.request.uri.toString(), group.title, group.pic, meta);
     }
 }
